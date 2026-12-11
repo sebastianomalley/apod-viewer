@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate } from './api.js?v=6';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=6';
-import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=6';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=7';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=7';
+import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=7';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -33,7 +33,8 @@ export function updateLikedImagesList() {
     listItem.className = 'liked-image-item'; // Assign a class for styling.
 
     const imgElement = document.createElement('img'); // Create an image element.
-    imgElement.src = image.isVideo ? 'assets/images/video_icon.png' : image.url; // Set the source based on media type.
+    imgElement.src = image.isVideo ? 'assets/images/video_icon.png' : thumbSrc(image.url);
+    imgElement.loading = 'lazy'; // Set the source based on media type.
     imgElement.alt = image.title; // Set alt text for accessibility.
     imgElement.className = 'liked-thumbnail'; // Assign a class for styling.
 
