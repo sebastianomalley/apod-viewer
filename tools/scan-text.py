@@ -1,5 +1,7 @@
-"""Runs text recognition (Tesseract) on APOD photos to find ones with words on
-them, and records what it read in data/ocr.json so results can be reviewed.
+"""Checks APOD photos for two things that make poor game backgrounds:
+- words on them (Tesseract text recognition), saved in data/ocr.json
+- flat black gaps along the edges, like ragged telescope mosaics, saved in
+  data/edges.json as the share of the border that is pure black (0 to 1)
 
 Resumable: days already in data/ocr.json are skipped, and it stops after
 --minutes so a CI job can commit progress and pick up next time.
@@ -13,6 +15,7 @@ from pathlib import Path
 
 DATA = Path('data')
 OCR = DATA / 'ocr.json'
+EDGES = DATA / 'edges.json'
 UA = {'User-Agent': 'apod-viewer-scan/1.0 (+https://github.com/sebastianomalley/apod-viewer)'}
 WORD = re.compile(r'^[A-Za-z]{4,}$')
 
@@ -73,15 +76,45 @@ def read_words(img_bytes):
     return words
 
 
-def scan(day, url):
+def edge_gap(img_bytes):
+    """Share of the outer border that is flat, pure black (mosaic gaps, frames)."""
+    from PIL import Image
+    import io
+    im = Image.open(io.BytesIO(img_bytes)).convert('L')
+    w, h = im.size
+    if w > 400:
+        im = im.resize((400, max(1, round(h * 400 / w))), Image.NEAREST)
+        w, h = im.size
+    px = im.load()
+    bw, bh = max(2, w // 16), max(2, h // 16)
+    total = black = 0
+    for y in range(h):
+        for x in range(w):
+            if x < bw or x >= w - bw or y < bh or y >= h - bh:
+                total += 1
+                if px[x, y] <= 4:
+                    black += 1
+    return round(black / total, 3) if total else 0.0
+
+
+def scan(day, url, need_words=True, need_edges=True):
     data = fetch(url)
     if data is None:
-        return day, None
+        return day, None, None
+    words = edges = None
     try:
-        return day, read_words(data)
+        if need_words:
+            words = read_words(data)
+        if need_edges:
+            edges = edge_gap(data)
     except Exception as e:
         print(f'  {day}: {type(e).__name__}')
-        return day, None
+    return day, words, edges
+
+
+def save(done, edges):
+    OCR.write_text(json.dumps(dict(sorted(done.items())), separators=(',', ':')))
+    EDGES.write_text(json.dumps(dict(sorted(edges.items())), separators=(',', ':')))
 
 
 def main():
@@ -92,11 +125,12 @@ def main():
     stop = time.time() + args.minutes * 60
 
     done = json.loads(OCR.read_text()) if OCR.exists() else {}
+    edges = json.loads(EDGES.read_text()) if EDGES.exists() else {}
     todo = []
     for f in sorted(DATA.glob('apod-*.json')):
         for day, e in json.loads(f.read_text()).items():
-            if e.get('m') == 'image' and str(e.get('u', '')).startswith('http') and day not in done:
-                todo.append((day, e['u']))
+            if e.get('m') == 'image' and str(e.get('u', '')).startswith('http') and (day not in done or day not in edges):
+                todo.append((day, e['u'], day not in done, day not in edges))
     todo.sort(reverse=True)  # newest first
     print(f'{len(done)} already scanned, {len(todo)} to go')
 
@@ -114,18 +148,23 @@ def main():
         while pending:
             fut = next(as_completed(pending))
             pending.discard(fut)
-            day, words = fut.result()
+            day, words, gap = fut.result()
             if words is not None:
                 done[day] = words
-                n += 1
                 if words:
                     print(f'  {day}: {" ".join(words[:12])}')
+            if gap is not None:
+                edges[day] = gap
+                if gap >= 0.08:
+                    print(f'  {day}: black edges {gap:.0%}')
+            if words is not None or gap is not None:
+                n += 1
             if n and n % 200 == 0:
                 print(f'  sources used so far: {used}')
-                OCR.write_text(json.dumps(dict(sorted(done.items())), separators=(',', ':')))
+                save(done, edges)
                 print(f'  saved, {n} scanned this run')
             refill()
-    OCR.write_text(json.dumps(dict(sorted(done.items())), separators=(',', ':')))
+    save(done, edges)
     print(f'scanned {n} this run, {len(done)} total, {len(todo) - n} left; sources used: {used}')
 
 

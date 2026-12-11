@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=14';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=14'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=15';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=15'; // Put date helpers in storage.js.
 
 
 
@@ -27,7 +27,10 @@ export async function fetchNasaKey() {
 const archiveCache = {};
 // Days whose photo has labels, charts or text on it; browsing skips them.
 // Built by tools/find-text-days.py.
-const textDays = fetch('data/text-days.json').then(r => (r.ok ? r.json() : [])).then(a => new Set(a)).catch(() => new Set());
+// Also skips photos with big black gaps along the edges (ragged mosaics).
+const skipList = f => fetch(f).then(r => (r.ok ? r.json() : [])).catch(() => []);
+const textDays = Promise.all([skipList('data/text-days.json'), skipList('data/gap-days.json')])
+  .then(([a, b]) => new Set([...a, ...b]));
 async function fromArchive(dateStr) {
   const year = dateStr.slice(0, 4);
   if (!(year in archiveCache)) {
