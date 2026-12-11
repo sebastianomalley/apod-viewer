@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=19';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=19';
-import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=19';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=21';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=21';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=21';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -29,48 +29,52 @@ export function updateLikedImagesList() {
   likedImagesList.innerHTML = ''; // Clear the existing list.
   const likedImages = getLikedImages(); // Retrieve liked images from storage.
   
+  const empty = document.getElementById('liked-empty');
+  if (empty) empty.hidden = likedImages.length > 0;
+
   likedImages.forEach(image => {
-    const listItem = document.createElement('li'); // Create a list item element.
-    listItem.className = 'liked-image-item'; // Assign a class for styling.
+    const listItem = document.createElement('li'); // One card in the grid.
+    listItem.className = 'liked-image-item';
 
-    const imgElement = document.createElement('img'); // Create an image element.
+    const imgElement = document.createElement('img');
     imgElement.src = image.isVideo ? 'assets/images/video_icon.png' : thumbSrc(image.url);
-    imgElement.loading = 'lazy'; // Set the source based on media type.
-    imgElement.alt = image.title; // Set alt text for accessibility.
-    imgElement.className = 'liked-thumbnail'; // Assign a class for styling.
+    imgElement.loading = 'lazy';
+    imgElement.alt = image.title;
+    imgElement.className = 'liked-thumbnail';
 
-    const textElement = document.createElement('span'); // Create a span element for text.
-    textElement.textContent = `${image.date}: ${image.title}`; // Set the text content.
+    const caption = document.createElement('div');
+    caption.className = 'liked-caption';
+    const dateEl = document.createElement('span');
+    dateEl.className = 'liked-date';
+    const [y, m, d] = image.date.split('-').map(Number);
+    dateEl.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const titleEl = document.createElement('span');
+    titleEl.className = 'liked-title';
+    titleEl.textContent = image.title;
+    caption.append(dateEl, titleEl);
 
-    const deleteButton = document.createElement('button'); // Create a delete button.
-    deleteButton.textContent = 'Delete'; // Set the button text.
-    deleteButton.className = 'delete-btn'; // Assign a class for styling.
-    deleteButton.addEventListener('click', (e) => { // Add click event listener.
-      e.stopPropagation(); // Prevent event bubbling.
-      removeLikedImage(image.date); // Remove the liked image.
+    const deleteButton = document.createElement('button');
+    deleteButton.className = 'delete-btn';
+    deleteButton.setAttribute('aria-label', `Remove ${image.title} from Liked Images`);
+    deleteButton.textContent = '\u2715';
+    deleteButton.addEventListener('click', (e) => {
+      e.stopPropagation(); // Don't open the photo.
+      removeLikedImage(image.date);
+      showToast('Removed from Liked Images');
     });
 
-    listItem.addEventListener('click', async () => { // Add click event listener to list item.
-      const dateComponents = image.date.split('-'); // Split the date string.
-      const utcDate = new Date(Date.UTC(
-        parseInt(dateComponents[0], 10),
-        parseInt(dateComponents[1], 10) - 1,
-        parseInt(dateComponents[2], 10)
-      )); // Create a UTC date object.
-
-      const success = await fetchAndDisplayAPOD(utcDate, true); // Fetch and display the APOD.
-      if (success) {
-        setCurrentDate(utcDate); // Update the current date state.
-      } else {
-        alert('Failed to load the selected image. Try another.'); // Alert the user on failure.
-      }
+    listItem.addEventListener('click', async () => {
+      const utcDate = new Date(y, m - 1, d);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const success = await fetchAndDisplayAPOD(utcDate, true);
+      if (success) setCurrentDate(utcDate);
+      else showToast("Couldn't load that photo");
     });
 
-    listItem.appendChild(imgElement); // Append the image to the list item.
-    listItem.appendChild(textElement); // Append the text to the list item.
-    listItem.appendChild(deleteButton); // Append the delete button to the list item.
-    likedImagesList.appendChild(listItem); // Append the list item to the liked images list.
+    listItem.append(imgElement, caption, deleteButton);
+    likedImagesList.appendChild(listItem);
   });
+  refreshLikeButton();
 }
 
 /**
@@ -93,23 +97,12 @@ function removeLikedImage(imageDate) {
   saveLikedImagesList(likedImages); // Save the updated list.
 }
 
-// Short message under the controls that fades away on its own.
-let toastTimer = null;
-function showToast(text) {
-  const toast = document.getElementById('toast');
-  if (!toast) return;
-  toast.textContent = text;
-  toast.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
-}
-
 /**
  * Adds the current image to the list of liked images.
  */
 function likeCurrentImage() {
   const likedImages = getLikedImages(); // Retrieve liked images from storage.
-  const currentDateStr = apodDate.textContent; // Get the current APOD date.
+  const currentDateStr = shownDate(); // Get the current APOD date.
   if (!currentDateStr) return; // Exit if no date is present.
 
   const currentImage = {
@@ -124,8 +117,11 @@ function likeCurrentImage() {
     likedImages.push(currentImage); // Add the new image to the list.
     saveLikedImagesList(likedImages); // Save and update the UI.
     showToast('Added to Liked Images');
+    likeBtn.classList.remove('pop'); void likeBtn.offsetWidth; likeBtn.classList.add('pop');
   } else {
-    showToast('Already in Liked Images');
+    // Tapping the filled heart again removes it.
+    removeLikedImage(currentDateStr);
+    showToast('Removed from Liked Images');
   }
 }
 
@@ -171,6 +167,8 @@ likeBtn.addEventListener('click', likeCurrentImage); // Like the current image.
 
 // Add keydown event listener for arrow key navigation.
 document.addEventListener('keydown', (event) => {
+  if (!viewer.hidden) { if (event.key === 'Escape') closeViewer(); return; }
+  if (event.target === dateInput) return;
   if (event.key === 'ArrowLeft') changeDate(-1, currentDate, setCurrentDate, fetchAndDisplayAPOD); // Navigate to the previous date with left arrow.
   if (event.key === 'ArrowRight') changeDate(1, currentDate, setCurrentDate, fetchAndDisplayAPOD); // Navigate to the next date with right arrow.
 });
@@ -186,7 +184,7 @@ searchBtn.addEventListener('click', async () => {
     const today = normalizeDate(new Date()); // Get today's date.
 
     if (selectedDate.getTime() > today.getTime()) { // Check if the selected date is in the future.
-      alert("Our telescopes can't look into the future!!"); // Alert the user.
+      showToast("Our telescopes can't see the future!!");
       return; // Exit the function.
     }
 
@@ -211,7 +209,7 @@ dateInput.addEventListener('keydown', async (event) => {
       const today = normalizeDate(new Date()); // Get today's date.
 
       if (selectedDate.getTime() > today.getTime()) { // Check if the selected date is in the future.
-        alert("Our telescopes can't look into the future!!"); // Alert the user.
+        showToast("Our telescopes can't see the future!!");
         return; // Exit the function.
       }
 
@@ -228,13 +226,13 @@ dateInput.addEventListener('keydown', async (event) => {
 // Add click event listener to the set background button.
 setBackgroundBtn.addEventListener('click', () => {
   if (currentMediaType.type === 'video') { // Check if the current media is a video.
-    alert('Cannot set a video as a background. Please select an image.'); // Alert the user.
+    showToast('Videos can\'t be game backgrounds');
     return; // Exit the function.
   }
   const selectedLevel = backgroundLevelSelect.value; // Get the selected background level.
-  const selectedDate = apodDate.textContent; // Get the current APOD date.
+  const selectedDate = shownDate(); // Get the current APOD date.
   if (!selectedDate) { // Check if a date is selected.
-    alert('No image selected. Please navigate to a valid date.'); // Alert the user.
+    showToast('Wait for the photo to load');
     return; // Exit the function.
   }
   saveBackground(selectedLevel, selectedDate); // Save the selected background.
@@ -259,3 +257,185 @@ export function initializeEventHandlers(initialFetchFunc, updateLikedImagesUI) {
   // Perform the initial fetch to display today's APOD.
   initialFetchFunc();
 }
+
+// -----------------------------------------------------------------------------
+// Like button state, share, swipe, full screen viewer, Read more
+// -----------------------------------------------------------------------------
+
+// Filled heart when the photo on screen is already liked.
+function refreshLikeButton() {
+  const liked = getLikedImages().some((image) => image.date === shownDate());
+  likeBtn.classList.toggle('is-liked', liked);
+  likeBtn.setAttribute('aria-label', liked ? 'Remove from Liked Images' : 'Like this photo');
+  likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+}
+
+// Description: first few lines, with Read more when there's more.
+const description = document.getElementById('apod-description');
+const readMore = document.getElementById('read-more');
+function setupReadMore() {
+  description.classList.add('clamped');
+  readMore.textContent = 'Read more';
+  // Only offer it when the text is actually cut off.
+  requestAnimationFrame(() => { readMore.hidden = description.scrollHeight <= description.clientHeight + 2; });
+}
+readMore.addEventListener('click', () => {
+  const open = description.classList.toggle('clamped') === false;
+  readMore.textContent = open ? 'Show less' : 'Read more';
+});
+
+document.addEventListener('apod:shown', () => {
+  refreshLikeButton();
+  setupReadMore();
+});
+
+// Share: the iPhone share sheet where available, otherwise copy the link.
+document.getElementById('share-btn').addEventListener('click', async () => {
+  const day = shownDate();
+  if (!day) return;
+  const url = `${location.origin}${location.pathname}?date=${day}`;
+  const title = apodTitle.textContent;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text: `${title}, NASA's Astronomy Picture of the Day`, url });
+    } else {
+      await navigator.clipboard.writeText(url);
+      showToast('Link copied');
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // Share sheet closed.
+    // Sharing can be blocked (for example inside another site's window): copy instead.
+    try { await navigator.clipboard.writeText(url); showToast('Link copied'); }
+    catch (err) { showToast("Couldn't share from here"); }
+  }
+});
+
+// Swipe the photo: left for the next day, right for the day before.
+const frame = document.getElementById('apod-frame');
+let swipe = null;
+frame.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  swipe = { x: e.clientX, y: e.clientY, t: Date.now() };
+});
+frame.addEventListener('pointerup', (e) => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, quick = Date.now() - swipe.t < 600;
+  swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && quick) {
+    changeDate(dx < 0 ? 1 : -1, currentDate, setCurrentDate, fetchAndDisplayAPOD);
+  } else if (Math.abs(dx) < 8 && Math.abs(dy) < 8) {
+    openViewer(); // A tap opens the photo full screen.
+  }
+});
+frame.addEventListener('pointercancel', () => { swipe = null; });
+
+// Full screen viewer with pinch, drag and double-tap zoom.
+const viewer = document.getElementById('viewer');
+const viewerImg = document.getElementById('viewer-image');
+let zoom = { s: 1, x: 0, y: 0 };
+const pointers = new Map();
+let gesture = null, lastTap = 0;
+
+function applyZoom() {
+  viewerImg.style.transform = `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`;
+}
+function resetZoom() {
+  zoom = { s: 1, x: 0, y: 0 };
+  viewerImg.style.transition = 'transform .25s ease';
+  applyZoom();
+  setTimeout(() => { viewerImg.style.transition = ''; }, 260);
+}
+function openViewer() {
+  if (currentMediaType.type !== 'image' || !apodImage.src || apodImage.style.display === 'none') return;
+  viewerImg.src = apodImage.src;
+  viewerImg.alt = apodTitle.textContent;
+  // Swap in a sharper copy for zooming, when NASA's site can resize it.
+  const big = apodImage.src.match(/^(https:\/\/assets\.science\.nasa\.gov\/dynamicimage\/[^?]+)/);
+  if (big) {
+    const hi = new Image();
+    hi.onload = () => { if (!viewer.hidden) viewerImg.src = hi.src; };
+    hi.src = `${big[1]}?w=2400&fit=clip`;
+  }
+  zoom = { s: 1, x: 0, y: 0 };
+  applyZoom();
+  viewer.hidden = false;
+  document.body.style.overflow = 'hidden';
+  const hint = viewer.querySelector('.viewer-hint');
+  hint.style.animation = 'none'; void hint.offsetWidth; hint.style.animation = '';
+}
+function closeViewer() {
+  viewer.hidden = true;
+  document.body.style.overflow = '';
+}
+document.getElementById('viewer-close').addEventListener('click', (e) => { e.stopPropagation(); closeViewer(); });
+
+// Zoom around a point (screen coordinates), keeping that point still.
+function zoomAt(px, py, newScale) {
+  const rect = viewerImg.getBoundingClientRect();
+  const ox = rect.left - zoom.x, oy = rect.top - zoom.y; // Image position at no translation.
+  const k = newScale / zoom.s;
+  zoom.x = px - ox - (px - ox - zoom.x) * k;
+  zoom.y = py - oy - (py - oy - zoom.y) * k;
+  zoom.s = newScale;
+}
+
+viewer.addEventListener('pointerdown', (e) => {
+  if (e.target.id === 'viewer-close') return;
+  viewer.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    gesture = { type: 'pinch', dist: Math.hypot(a.x - b.x, a.y - b.y), s: zoom.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  } else {
+    gesture = { type: 'pan', x: e.clientX, y: e.clientY, zx: zoom.x, zy: zoom.y, moved: false };
+  }
+});
+viewer.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (gesture && gesture.type === 'pinch' && pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const s = Math.min(6, Math.max(1, gesture.s * Math.hypot(a.x - b.x, a.y - b.y) / gesture.dist));
+    zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, s);
+    applyZoom();
+  } else if (gesture && gesture.type === 'pan') {
+    const dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) gesture.moved = true;
+    if (zoom.s > 1) { zoom.x = gesture.zx + dx; zoom.y = gesture.zy + dy; applyZoom(); }
+    else if (dy > 0) { viewerImg.style.transform = `translateY(${dy}px)`; viewer.style.background = `rgba(0,0,0,${Math.max(0.3, 1 - dy / 400)})`; }
+  }
+});
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (gesture && gesture.type === 'pan' && pointers.size === 0) {
+    const dy = e.clientY - gesture.y;
+    viewer.style.background = '';
+    if (zoom.s === 1 && dy > 120) { closeViewer(); }          // Swipe down to close.
+    else if (zoom.s === 1) { applyZoom(); }
+    if (!gesture.moved) {
+      const now = Date.now();
+      if (now - lastTap < 300) {                              // Double-tap: zoom in or back out.
+        if (zoom.s > 1) resetZoom();
+        else { viewerImg.style.transition = 'transform .25s ease'; zoomAt(e.clientX, e.clientY, 2.5); applyZoom(); setTimeout(() => { viewerImg.style.transition = ''; }, 260); }
+        lastTap = 0;
+      } else lastTap = now;
+    }
+  }
+  if (pointers.size === 0) {
+    gesture = null;
+    if (zoom.s < 1.02) resetZoom();
+  } else if (pointers.size === 1) {
+    const [p] = [...pointers.values()];
+    gesture = { type: 'pan', x: p.x, y: p.y, zx: zoom.x, zy: zoom.y, moved: true };
+  }
+}
+viewer.addEventListener('pointerup', endPointer);
+viewer.addEventListener('pointercancel', endPointer);
+// Mouse wheel / trackpad zoom on a computer.
+viewer.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  zoomAt(e.clientX, e.clientY, Math.min(6, Math.max(1, zoom.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))));
+  if (zoom.s === 1) { zoom.x = 0; zoom.y = 0; }
+  applyZoom();
+}, { passive: false });

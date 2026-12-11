@@ -1,9 +1,10 @@
 // main.js
 
 // Import necessary functions and state variables from other modules.
-import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=19';
-import { updateLikedImagesList } from './eventHandlers.js?v=19'; // Move the UI update logic there.
-import { fetchAndDisplayAPOD } from './api.js?v=19';
+import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=21';
+import { updateLikedImagesList } from './eventHandlers.js?v=21'; // Move the UI update logic there.
+import { fetchAndDisplayAPOD } from './api.js?v=21';
+import { showNoImageState } from './ui.js?v=21';
 
 /**
  * Initializes the application once the window has fully loaded.
@@ -15,6 +16,18 @@ window.onload = async () => {
   // Check if the currentDate is set to a future date.
   if (currentDate.getTime() > today.getTime()) {
     setCurrentDate(today); // Reset currentDate to today if it's in the future.
+  }
+
+  // A shared link (?date=YYYY-MM-DD) opens on that day.
+  const linked = new URLSearchParams(location.search).get('date');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(linked || '')) {
+    const [y, mo, d] = linked.split('-').map(Number);
+    const day = normalizeDate(new Date(y, mo - 1, d));
+    if (day.getTime() <= today.getTime() && (await fetchAndDisplayAPOD(day, true))) {
+      setCurrentDate(day);
+      updateLikedImagesList();
+      return;
+    }
   }
 
   // Fetch and display the Astronomy Picture of the Day (APOD) for the current date.
@@ -31,7 +44,7 @@ window.onload = async () => {
   
   // If fetching the APOD was unsuccessful, alert the user.
   if (!success) {
-    alert("Today's content is not available yet. Try exploring earlier dates.");
+    showNoImageState(currentDate);
   }
 
   // Update the list of liked images in the UI.

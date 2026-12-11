@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=19';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=19'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDescription, currentMediaType, setDisplayedDate, shownDate, setCredit, setLoading, showToast } from './ui.js?v=21';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=21'; // Put date helpers in storage.js.
 
 
 
@@ -144,7 +144,7 @@ async function preloadNeighbors(dateStr) {
   const ahead = await photoDays(dateStr, direction, 3);
   const behind = await photoDays(dateStr, -direction, 1);
   for (const url of [ahead[0], behind[0], ahead[1], ahead[2]].filter(Boolean)) {
-    if (apodDate.textContent !== dateStr) return;   // they moved on; the new day starts its own warm-up
+    if (shownDate() !== dateStr) return;   // they moved on; the new day starts its own warm-up
     await raceImage(url).catch(() => {});
   }
 }
@@ -226,7 +226,7 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
         apodImage.onload = () => apodImage.classList.add('loaded');
         apodImage.src = previewSrc(data.url);
         raceImage(data.url).then(src => {
-          if (apodDate.textContent !== forDate) return;      // moved on to another day
+          if (shownDate() !== forDate) return;      // moved on to another day
           apodImage.onload = () => { apodImage.classList.remove('preview'); apodImage.classList.add('loaded'); };
           apodImage.src = src;
           preloadNeighbors(forDate);
@@ -255,8 +255,11 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
 
     // Update the APOD title, date, and description in the UI.
     apodTitle.textContent = data.title;
-    apodDate.textContent = formattedDate;
+    setDisplayedDate(formattedDate);
+    setCredit(data.copyright);
     apodDescription.textContent = data.explanation;
+    setLoading(false);
+    document.dispatchEvent(new CustomEvent('apod:shown', { detail: data }));
 
     return true; // Indicate a successful fetch and display.
   } catch (error) {
@@ -314,13 +317,13 @@ export async function changeDate(days, currentDateState, setCurrentDate, fetchAn
 
   // Stop at the start of the local archive so we never loop through empty days.
   if (days < 0 && newDate.getTime() < new Date(2007, 0, 1).getTime()) {
-    alert("That's the start of the archive. Try heading forward!");
+    showToast("That's the start of the archive");
     return;
   }
 
   // Prevent the user from selecting a future date.
   if (days > 0 && newDate.getTime() > today.getTime()) {
-    alert("Our telescopes can't look into the future!!  Try looking back!");
+    showToast("Our telescopes can't see the future!!");
     return;
   }
 

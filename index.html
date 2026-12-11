@@ -2,43 +2,69 @@
 <html lang="en">
     <head>
         <meta charset="UTF-8" />
-        <link
-            href="assets/images/apod_favicon.ico"
-            rel="icon"
-            type="image/x-icon"
-        />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>NASA APOD Viewer</title>
-        <link rel="stylesheet" href="styles/nasa_apod.css?v=20" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+        <title>Astronomy Picture of the Day</title>
+        <meta name="description" content="Browse NASA's Astronomy Picture of the Day archive." />
+        <meta name="theme-color" content="#0b0b0f" />
+        <link rel="icon" href="assets/images/apod_favicon.ico" type="image/x-icon" />
+        <!-- Home screen app: icon and name when added to an iPhone or Android home screen. -->
+        <link rel="apple-touch-icon" href="assets/images/app-icon-180.png" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="APOD" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <link rel="stylesheet" href="styles/nasa_apod.css?v=21" />
     </head>
     <body>
-        <div id="apod-container">
-            <div id="apod-frame"><div id="apod-backdrop"></div><img id="apod-image" alt="NASA's Astronomy Picture of the Day" /></div>
-            <h1 id="apod-title">APOD Title</h1>
-            <p id="apod-date">Date</p>
-            <p id="apod-description">Description</p>
-        </div>
+        <header class="site-header">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span class="brand-name">Astronomy Picture of the Day</span>
+            </div>
+            <span class="brand-source">NASA archive</span>
+        </header>
 
-        <!-- Controls: browse, find a date, set a game background. -->
-        <div id="controls">
-            <div class="button-group">
-                <button id="prev-btn" aria-label="Previous day">&#8249; Previous</button>
-                <button id="like-btn"><span>&#9829; Like</span></button>
-                <button id="next-btn" aria-label="Next day">Next &#8250;</button>
+        <main id="apod-container">
+            <div id="apod-frame" title="Tap to view full screen">
+                <div id="apod-backdrop"></div>
+                <img id="apod-image" alt="NASA's Astronomy Picture of the Day" />
+                <span class="expand-hint" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
             </div>
 
-            <div class="control-block">
-                <label class="control-label" for="date-input">Go to a date</label>
-                <div id="search-container">
-                    <input type="date" id="date-input" min="1995-06-16" />
-                    <button id="search-btn" class="primary">Go</button>
+            <div class="meta">
+                <p id="apod-date" class="eyebrow"></p>
+                <h1 id="apod-title"></h1>
+                <p id="apod-credit"></p>
+            </div>
+
+            <!-- Controls: browse, like, share, find a date, set a game background. -->
+            <div id="controls">
+                <div class="button-group">
+                    <button id="prev-btn" aria-label="Previous day">&#8249; Previous</button>
+                    <button id="like-btn" class="icon-btn" aria-label="Like this photo">
+                        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button id="share-btn" class="icon-btn" aria-label="Share this photo">
+                        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12.5V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button id="next-btn" aria-label="Next day">Next &#8250;</button>
                 </div>
-            </div>
 
-            <div class="control-block">
-                <label class="control-label" for="background-level">Use this photo in the space game</label>
-                <div id="background-container">
-                    <select id="background-level">
+                <div class="control-block">
+                    <label class="control-label" for="date-input">Go to a date</label>
+                    <div id="search-container">
+                        <input type="date" id="date-input" min="1995-06-16" />
+                        <button id="search-btn" class="primary">Go</button>
+                    </div>
+                </div>
+
+                <div class="control-block">
+                    <label class="control-label" for="background-level">Use this photo in the space game</label>
+                    <div id="background-container">
+                        <select id="background-level">
                         <option value="level1">Level 1</option>
                         <option value="level2">Level 2</option>
                         <option value="level3">Level 3</option>
@@ -51,28 +77,45 @@
                         <option value="level10">Level 10</option>
                         <option value="level11">Level 11</option>
                         <option value="level12">Level 12</option>
-                    </select>
-                    <button id="set-background-btn" class="accent">Set background</button>
+                        </select>
+                        <button id="set-background-btn" class="accent">Set background</button>
+                    </div>
                 </div>
             </div>
-            <div id="toast" role="status" aria-live="polite"></div>
-        </div>
 
-        <!-- Liked Images Section. -->
-        <div id="liked-images-container">
-            <h2>Liked Images</h2>
-            <div id="sort-container">
-                <label class="control-label" for="sort-options">Sort</label>
-                <select id="sort-options">
-                    <option value="date-asc">Date (Oldest First)</option>
-                    <option value="date-desc">Date (Newest First)</option>
-                    <option value="type-image">Type (Images First)</option>
-                    <option value="type-video">Type (Videos First)</option>
-                </select>
+            <div id="description-wrap">
+                <p id="apod-description"></p>
+                <button id="read-more" type="button" hidden>Read more</button>
+            </div>
+        </main>
+
+        <!-- Liked Images. -->
+        <section id="liked-images-container">
+            <div class="section-head">
+                <h2>Liked Images</h2>
+                <div id="sort-container">
+                    <label class="control-label" for="sort-options">Sort</label>
+                    <select id="sort-options">
+                        <option value="date-asc">Oldest first</option>
+                        <option value="date-desc">Newest first</option>
+                        <option value="type-image">Images first</option>
+                        <option value="type-video">Videos first</option>
+                    </select>
+                </div>
             </div>
             <ul id="liked-images-list"></ul>
+            <p id="liked-empty">Tap the heart on any photo to save it here.</p>
+        </section>
+
+        <!-- Full screen viewer. -->
+        <div id="viewer" hidden>
+            <img id="viewer-image" alt="" />
+            <button id="viewer-close" aria-label="Close">&#10005;</button>
+            <p class="viewer-hint">Pinch or double-tap to zoom</p>
         </div>
 
-        <script type="module" src="scripts/main.js?v=19"></script>
+        <div id="toast" role="status" aria-live="polite"></div>
+
+        <script type="module" src="scripts/main.js?v=21"></script>
     </body>
 </html>
