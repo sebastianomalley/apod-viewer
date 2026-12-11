@@ -22,10 +22,14 @@ WORD = re.compile(r'^[A-Za-z]{4,}$')
 
 def sources(url):
     bare = re.sub(r'^https?://', '', url)
-    archived = 'web.archive.org/web/2025id_/https://' + bare
     q = '&w=1200&we&output=jpg&q=90'
+    if 'assets.science.nasa.gov/dynamicimage/' in url:
+        # NASA's current site: straight from NASA, resized by NASA.
+        base = url.split('?')[0]
+        return [('nasa', base + '?w=1200&fit=clip'),
+                ('cdn', 'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare.split('?')[0], safe='') + q)]
+    archived = 'web.archive.org/web/2025id_/https://' + bare
     return [
-        ('cdn', 'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare, safe='') + q),
         ('cdn-archive', 'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + archived, safe='') + q),
         ('archive', 'https://' + archived),
         ('direct', url),
