@@ -1,0 +1,23 @@
+name: Review sheets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+      - run: python3 tools/contact-sheet.py
+      - name: Save to the review branch
+        run: |
+          git config user.name "apod-archive-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B review
+          git add -f review
+          git commit -m "Review sheets $(date -u +%Y-%m-%d)"
+          git push -f origin review
