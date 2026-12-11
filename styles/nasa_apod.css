@@ -215,3 +215,11 @@ body {
 /* Tiny blurred preview shows instantly while the full photo loads. */
 #apod-image.preview { opacity: 1; filter: blur(14px); transform: scale(1.06); transition: filter .4s ease, transform .4s ease; }
 #apod-image.loaded:not(.preview) { filter: none; transform: none; transition: opacity .3s ease, filter .4s ease, transform .4s ease; }
+
+/* Blurred, darkened copy of the photo behind it, so photos that don't match
+   the frame's shape still fill it edge to edge. */
+#apod-backdrop {
+  position: absolute; inset: -40px;
+  background: center / cover no-repeat;
+  filter: blur(30px) brightness(0.5) saturate(1.2);
+}
