@@ -131,7 +131,11 @@ def meta(page, prop):
 
 def clean(text):
     text = re.sub(r'<[^>]+>', ' ', text)
-    return re.sub(r'\s+', ' ', html.unescape(text)).strip()
+    text = re.sub(r'\s+', ' ', html.unescape(text)).strip()
+    # Links inside a sentence leave stray spaces before punctuation; tidy them.
+    text = re.sub(r'([(\[])\s+', r'\1', text)
+    text = re.sub(r'\s+([.,;:!?)\]])', r'\1', text)
+    return re.sub(r"\s+(['\u2019]s\b)", r'\1', text)
 
 
 def parse_article(url, d):
