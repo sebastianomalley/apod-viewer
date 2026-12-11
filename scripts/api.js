@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=10';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=10'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=11';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=11'; // Put date helpers in storage.js.
 
 
 
@@ -206,6 +206,9 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       
       // Display the image in the UI.
       apodImage.style.display = 'block';
+    } else if (data.media_type === 'video' && !isSearch) {
+      // Browsing skips video days and goes on to the next photo.
+      throw new Error('Video day, skipping.');
     } else if (data.media_type === 'video') {
       // Set the current media type to video.
       currentMediaType.type = 'video';

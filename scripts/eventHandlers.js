@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=10';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=10';
-import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=10';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=11';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=11';
+import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=11';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
