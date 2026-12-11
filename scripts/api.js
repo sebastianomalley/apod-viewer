@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=6';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=6'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=7';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=7'; // Put date helpers in storage.js.
 
 
 
@@ -35,39 +35,68 @@ async function fromArchive(dateStr) {
   return { title: entry.t, explanation: entry.e, url: entry.u, hdurl: entry.h, media_type: entry.m, copyright: entry.c, date: dateStr };
 }
 
-// apod.nasa.gov is slow or unreachable since NASA's 2026 move, and waiting for it
-// to fail before trying a backup is what made photos crawl. Ask every source at
-// once and use whichever answers first; remember the winner for the next photo.
+// apod.nasa.gov is slow or unreachable since NASA's 2026 move. The image proxy
+// (weserv) resizes and caches each photo on a fast CDN, so it goes first, sized
+// to the screen and sent as WebP. Backups only start if it is slow, one at a
+// time, so they never fight it for bandwidth.
+function fitWidth() {
+  const frame = document.getElementById('apod-frame');
+  const css = (frame && frame.clientWidth) || window.innerWidth || 1000;
+  return Math.min(1600, Math.max(480, Math.round(css * Math.min(window.devicePixelRatio || 1, 2) / 160) * 160));
+}
+function proxied(bare, w, extra = '') {
+  return 'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&we&output=webp&q=78' + extra;
+}
 export function imageSources(url) {
   const bare = url.replace(/^https?:\/\//, '');
   return {
-    proxy: 'https://images.weserv.nl/?w=1600&we&url=' + encodeURIComponent('ssl:' + bare),
-    proxyHttp: 'https://images.weserv.nl/?w=1600&we&url=' + encodeURIComponent(bare),
+    proxy: proxied(bare, fitWidth()),
     archive: 'https://web.archive.org/web/2025id_/https://' + bare,
     direct: url,
   };
 }
+// A tiny, blurred copy (about 1 KB) shows right away while the real photo loads.
+export function previewSrc(url) {
+  return proxied(url.replace(/^https?:\/\//, ''), 48, '&blur=2');
+}
+// Smaller copy for the Liked Images thumbnails.
+export function thumbSrc(src) {
+  return /images\.weserv\.nl/.test(src) ? src.replace(/([?&])w=\d+/, '$1w=360').replace(/&blur=\d+/, '') : src;
+}
+
 const raceCache = {};
-let fastest = null;
+let fastest = 'proxy';
+const BACKUP_DELAY = 2500; // ms to wait on a source before also trying the next
 export function raceImage(url) {
   if (raceCache[url]) return raceCache[url];
   const sources = imageSources(url);
-  const order = fastest ? [fastest, ...Object.keys(sources).filter(k => k !== fastest)] : Object.keys(sources);
+  const order = [fastest, ...Object.keys(sources).filter(k => k !== fastest)];
   raceCache[url] = new Promise((resolve, reject) => {
-    let failed = 0, done = false;
-    const start = (key, i) => setTimeout(() => {
-      if (done) return;
+    let failed = 0, started = 0, done = false, timer = null;
+    const next = () => {
+      if (done || started >= order.length) return;
+      const key = order[started++];
       const probe = new Image();
-      probe.onload = () => { if (!done) { done = true; fastest = key; resolve(sources[key]); } };
-      probe.onerror = () => { if (++failed === order.length && !done) { delete raceCache[url]; reject(new Error('No source loaded')); } };
+      probe.decoding = 'async';
+      probe.onload = () => {
+        if (done) return;
+        done = true; clearTimeout(timer); fastest = key; resolve(sources[key]);
+      };
+      probe.onerror = () => {
+        if (done) return;
+        if (++failed === order.length) { delete raceCache[url]; reject(new Error('No source loaded')); return; }
+        clearTimeout(timer); next();          // failed fast: go straight to the next one
+      };
       probe.src = sources[key];
-    }, fastest && i > 0 ? 600 : 0);  // once we know the fast source, give it a head start
-    order.forEach(start);
+      timer = setTimeout(next, BACKUP_DELAY);  // slow: add the next one alongside
+    };
+    next();
   });
   return raceCache[url];
 }
 
-// Warm up the day before and after so Previous / Next feel instant.
+// Warm up the day before and after so Previous / Next feel instant, but only
+// once the current photo is on screen so they don't slow it down.
 function preloadNeighbors(dateStr) {
   [-1, 1].forEach(async step => {
     const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + step);
@@ -122,13 +151,17 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       // image server stopped answering reliably after the 2026 move to
       // science.nasa.gov, so fall back to the Internet Archive, then an image proxy.
       apodImage.classList.remove('loaded');
-      apodImage.onload = () => apodImage.classList.add('loaded');
+      apodImage.classList.add('preview');
       apodImage.onerror = null;
+      apodImage.onload = () => apodImage.classList.add('loaded');
+      apodImage.src = previewSrc(data.url);
       const forDate = formattedDate;
       raceImage(data.url).then(src => {
-        if (apodDate.textContent === forDate) apodImage.src = src;   // still on this day
-      }).catch(() => {});
-      preloadNeighbors(forDate);
+        if (apodDate.textContent !== forDate) return;      // moved on to another day
+        apodImage.onload = () => { apodImage.classList.remove('preview'); apodImage.classList.add('loaded'); };
+        apodImage.src = src;
+        preloadNeighbors(forDate);
+      }).catch(() => { apodImage.classList.remove('preview'); });
       apodImage.alt = data.title;
       
       // Display the image in the UI.
