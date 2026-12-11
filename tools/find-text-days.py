@@ -36,8 +36,10 @@ json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
 print(len(days), 'days flagged')
 
 # Photos with big flat black gaps along the edges (ragged mosaics, frames).
-# Browsing skips these too; a date search still shows them.
-GAP = 0.06
+# Turned off: a look at samples showed this mostly caught good photos (the
+# Moon or a planet on black space, silhouettes) and very few real mosaics.
+# Scores stay in data/edges.json in case a better rule comes along.
+GAP = 2.0  # Higher than any score, so nothing is skipped.
 try:
     edges = json.load(open('data/edges.json'))
 except FileNotFoundError:

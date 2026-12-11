@@ -129,7 +129,9 @@ def main():
     for f, data in files.items():
         for d, e in data.items():
             if d in new:
-                e['u'] = new[d] + '?w=1280'
+                # NASA resizes images on its "dynamicimage" path; keep the
+                # full-size original in 'h'.
+                e['u'] = new[d].replace('/content/dam/', '/dynamicimage/assets/') + '?w=1280'
                 e['h'] = new[d]
                 changed += 1
         f.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
