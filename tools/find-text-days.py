@@ -22,14 +22,14 @@ for path in sorted(glob.glob('data/apod-*.json')):
         if FILE.search(name) or TITLE.search(e['t']) or DESC.search(e['e']):
             days.append(date)
 # Add photos where text recognition read real words (tools/scan-text.py).
-# Two or more confident words of 4+ letters counts as text on the image.
+# Any confident word of 4+ letters (a label, logo or signature) counts as text.
 try:
     ocr = json.load(open('data/ocr.json'))
 except FileNotFoundError:
     ocr = {}
 days = set(days)
 for date, words in ocr.items():
-    if len(words) >= 2:
+    if len(words) >= 1:
         days.add(date)
 days = sorted(days)
 json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
