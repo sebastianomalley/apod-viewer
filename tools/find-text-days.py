@@ -1,0 +1,25 @@
+"""Lists APOD photo days that likely have text, labels or charts drawn on them,
+judged from the file name, title and description. Writes data/text-days.json.
+Run from the repo root: python3 tools/find-text-days.py"""
+import json, re
+
+FILE = re.compile(r'(?<!un)annot|(?<!no)(?<!no_)(?<!no-)label|caption|chart(?!32)|diagram|infograph|_map[_.]|lookup|table|u2g|universe2go', re.I)
+TITLE = re.compile(r'\b(chart|diagram|infographic|illustrated|illustration|comic|cartoon|graph|labeled|labelled|annotated|poster|timeline|calendar|lookup table|map of|sky highlights|highlights of the)\b', re.I)
+DESC = re.compile(
+    r"\b(are|were|is) (all |also |each |clearly )?label(l)?ed (in|on|below|above|with)\b"
+    r"|\blabel(l)?ed in the (image|scene|picture|photo|frame|panorama)"
+    r"|\b(featured|this|above|the above) (chart|diagram|infographic|cartoon|poster|lookup table|illustrated map|sky map|star chart)\b"
+    r"|\blabels (identify|mark|indicate|show|point)", re.I)
+
+days = []
+for year in range(2007, 2026):
+    data = json.load(open(f'data/apod-{year}.json'))
+    for date, e in data.items():
+        if e['m'] != 'image':
+            continue
+        name = e['u'].rsplit('/', 1)[-1]
+        if FILE.search(name) or TITLE.search(e['t']) or DESC.search(e['e']):
+            days.append(date)
+days.sort()
+json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
+print(len(days), 'days flagged')
