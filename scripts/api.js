@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=11';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=11'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=12';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=12'; // Put date helpers in storage.js.
 
 
 
@@ -25,6 +25,9 @@ export async function fetchNasaKey() {
 // logo instead of the day's image, so the gallery reads from this archive first.
 // ---------------------------------------------------------------------------
 const archiveCache = {};
+// Days whose photo has labels, charts or text on it; browsing skips them.
+// Built by tools/find-text-days.py.
+const textDays = fetch('data/text-days.json').then(r => (r.ok ? r.json() : [])).then(a => new Set(a)).catch(() => new Set());
 async function fromArchive(dateStr) {
   const year = dateStr.slice(0, 4);
   if (!(year in archiveCache)) {
@@ -117,7 +120,7 @@ async function photoDays(dateStr, step, count) {
   const out = [];
   for (let off = step; out.length < count && Math.abs(off) <= 40; off += step) {
     const e = await dayEntry(dateStr, off);
-    if (e && e.media_type === 'image' && /^https?:/.test(e.url || '')) out.push(e.url);
+    if (e && e.media_type === 'image' && /^https?:/.test(e.url || '') && !(await textDays).has(e.date)) out.push(e.url);
   }
   return out;
 }
@@ -157,6 +160,11 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
         throw new Error('Media not available for this date.');
       }
       data = await response.json();
+    }
+
+    // Browsing skips photos with labels or text on them; a date search still shows them.
+    if (!isSearch && data && (await textDays).has(formattedDate)) {
+      throw new Error('Photo has text on it, skipping.');
     }
 
     // Skip NASA's post-migration placeholder entries.
