@@ -12,6 +12,45 @@ export const apodDate = document.getElementById('apod-date');
 // Select and export the APOD description element from the DOM.
 export const apodDescription = document.getElementById('apod-description');
 
+// Photo credit line under the title.
+export const apodCredit = document.getElementById('apod-credit');
+const container = document.getElementById('apod-container');
+
+/**
+ * Shows a date like "December 11, 2026" and keeps the YYYY-MM-DD form on the
+ * element (data-iso) for the code that needs it.
+ */
+export function setDisplayedDate(iso) {
+  apodDate.dataset.iso = iso || '';
+  if (!iso) { apodDate.textContent = ''; return; }
+  const [y, m, d] = iso.split('-').map(Number);
+  apodDate.textContent = new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+// The YYYY-MM-DD date of the photo on screen ('' while loading).
+export const shownDate = () => apodDate.dataset.iso || '';
+
+/** Credit line: "© Name", or nothing when NASA's data has none. */
+export function setCredit(copyright) {
+  const name = (copyright || '').replace(/\s+/g, ' ').replace(/;\s*Text:.*$/i, '').trim();
+  apodCredit.textContent = name && name !== 'NA' ? `\u00A9 ${name}` : '';
+}
+
+/** Dim the current text while the next day loads (or undim when done). */
+export function setLoading(on) {
+  if (container) container.classList.toggle('is-loading', on);
+}
+
+// Short message at the bottom of the screen that fades away on its own.
+let toastTimer = null;
+export function showToast(text) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
 // Export an object to track the current media type (image or video).
 export const currentMediaType = { type: '' };
 
@@ -19,10 +58,9 @@ export const currentMediaType = { type: '' };
  * Displays the loading state in the UI by hiding the image and showing loading messages.
  */
 export function showLoadingState() {
-  apodImage.style.display = 'none'; // Hide the APOD image.
-  apodTitle.textContent = 'Loading...'; // Set the title to indicate loading.
-  apodDate.textContent = ''; // Clear the date text.
-  apodDescription.textContent = 'Please wait while we fetch the data.'; // Show a loading message.
+  apodImage.style.display = 'none'; // Hide the APOD image (the frame shows a loading shimmer).
+  apodDate.dataset.iso = ''; // No photo on screen yet.
+  setLoading(true); // Keep the old text, dimmed, until the new day is ready.
 }
 
 /**
@@ -32,9 +70,12 @@ export function showLoadingState() {
  */
 export function showNoImageState(date) {
   apodImage.style.display = 'none'; // Hide the APOD image.
-  apodTitle.textContent = 'No image available.'; // Set the title to indicate absence of image.
-  apodDate.textContent = date.toISOString().split('T')[0]; // Display the selected date.
-  apodDescription.textContent = 'Try navigating to a different date.'; // Suggest navigating to another date.
+  apodTitle.textContent = 'No photo for this day'; // Set the title to indicate absence of image.
+  setDisplayedDate(date.toISOString().split('T')[0]); // Display the selected date.
+  setCredit('');
+  apodDescription.textContent = 'Try a different date.'; // Suggest navigating to another date.
+  setLoading(false);
+  document.dispatchEvent(new CustomEvent('apod:shown'));
 }
 
 /**
