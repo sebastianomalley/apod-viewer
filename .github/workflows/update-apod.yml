@@ -1,0 +1,45 @@
+name: Update APOD archive
+
+on:
+  schedule:
+    - cron: '23 6 * * *'   # daily, after NASA posts the new APOD
+  workflow_dispatch:
+    inputs:
+      scan_minutes:
+        description: 'Minutes to spend on the text scan'
+        default: '300'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-apod
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install text recognition
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+
+      - name: Add new days from science.nasa.gov
+        run: python3 tools/update-archive.py
+
+      - name: Scan photos for text
+        run: python3 tools/scan-text.py --minutes "${{ github.event.inputs.scan_minutes || '20' }}" --workers 8
+
+      - name: Rebuild the skip list
+        run: python3 tools/find-text-days.py
+
+      - name: Save changes
+        run: |
+          git config user.name "apod-archive-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data scripts/storage.js
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Archive update $(date -u +%Y-%m-%d)"
+          git push

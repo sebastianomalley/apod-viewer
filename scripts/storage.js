@@ -1,16 +1,13 @@
 // storage.js
 
 // Export the current date, initialized to the current date and time.
-// NASA moved APOD to science.nasa.gov in 2026 and the API no longer returns the
-// day's image. The gallery browses a local archive (2007 to 2025-12-23) instead,
-// opening on a known great image.
+// The gallery browses a local archive (2007 onward), one JSON file per year in
+// /data. A daily job (tools/update-archive.py) adds each new APOD from
+// science.nasa.gov and moves this date forward.
 export const LATEST_APOD_DATE = new Date(2025, 11, 23, 12); // 2025-12-23, last day in the local archive
-// Open on today's month and day, from the most recent year in the archive
-// (for example, November 18 opens on 2025-11-18).
+// Open on the most recent day in the archive.
 function startDate() {
-  const now = new Date();
-  const d = new Date(2025, now.getMonth(), Math.min(now.getDate(), 28 + (now.getMonth() === 1 ? 0 : 3)), 12);
-  return d.getTime() > LATEST_APOD_DATE.getTime() ? new Date(2024, now.getMonth(), now.getDate(), 12) : d;
+  return new Date(LATEST_APOD_DATE.getTime());
 }
 export let currentDate = startDate();
 
