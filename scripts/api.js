@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=16';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=16'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=17';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=17'; // Put date helpers in storage.js.
 
 
 
@@ -205,6 +205,12 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       // image server stopped answering reliably after the 2026 move to
       // science.nasa.gov, so fall back to the Internet Archive, then an image proxy.
       const forDate = formattedDate;
+      // Soft blurred copy of the photo fills any empty space around it.
+      const backdrop = document.getElementById('apod-backdrop');
+      if (backdrop) {
+        backdrop.style.backgroundImage = `url("${previewSrc(data.url)}")`;
+        backdrop.style.display = '';
+      }
       if (ready[data.url]) {
         // Already warmed up: show it straight away, no blur step.
         apodImage.classList.remove('preview');
@@ -234,6 +240,8 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       // Browsing skips video days and goes on to the next photo.
       throw new Error('Video day, skipping.');
     } else if (data.media_type === 'video') {
+      const backdrop = document.getElementById('apod-backdrop');
+      if (backdrop) backdrop.style.display = 'none';
       // Set the current media type to video.
       currentMediaType.type = 'video';
       
