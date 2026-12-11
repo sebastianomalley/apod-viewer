@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=7';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=7'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=10';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=10'; // Put date helpers in storage.js.
 
 
 
@@ -49,8 +49,13 @@ function proxied(bare, w, extra = '') {
 }
 export function imageSources(url) {
   const bare = url.replace(/^https?:\/\//, '');
+  const w = fitWidth();
   return {
-    proxy: proxied(bare, fitWidth()),
+    // Two small, resized copies race at once: one fetched from NASA, one from the
+    // Internet Archive's saved copy. Whichever origin is quicker that day wins.
+    proxy: proxied(bare, w),
+    proxyArchive: proxied('web.archive.org/web/2025id_/https://' + bare, w),
+    // Full-size backups, only if both of those stall.
     archive: 'https://web.archive.org/web/2025id_/https://' + bare,
     direct: url,
   };
@@ -65,12 +70,14 @@ export function thumbSrc(src) {
 }
 
 const raceCache = {};
+const ready = {};   // photos already downloaded
 let fastest = 'proxy';
-const BACKUP_DELAY = 2500; // ms to wait on a source before also trying the next
+const BACKUP_DELAY = 2000; // ms to wait on a source before also trying the next
 export function raceImage(url) {
   if (raceCache[url]) return raceCache[url];
   const sources = imageSources(url);
-  const order = [fastest, ...Object.keys(sources).filter(k => k !== fastest)];
+  const small = ['proxy', 'proxyArchive'];
+  const order = [...new Set([fastest, ...small, 'archive', 'direct'])];
   raceCache[url] = new Promise((resolve, reject) => {
     let failed = 0, started = 0, done = false, timer = null;
     const next = () => {
@@ -80,29 +87,47 @@ export function raceImage(url) {
       probe.decoding = 'async';
       probe.onload = () => {
         if (done) return;
-        done = true; clearTimeout(timer); fastest = key; resolve(sources[key]);
+        done = true; clearTimeout(timer); fastest = key; ready[url] = sources[key]; resolve(sources[key]);
       };
       probe.onerror = () => {
         if (done) return;
         if (++failed === order.length) { delete raceCache[url]; reject(new Error('No source loaded')); return; }
-        clearTimeout(timer); next();          // failed fast: go straight to the next one
+        clearTimeout(timer); next();
       };
       probe.src = sources[key];
-      timer = setTimeout(next, BACKUP_DELAY);  // slow: add the next one alongside
+      // The two small copies start together; full-size backups wait a bit.
+      if (started < 2) next();
+      else timer = setTimeout(next, BACKUP_DELAY);
     };
     next();
   });
   return raceCache[url];
 }
 
-// Warm up the day before and after so Previous / Next feel instant, but only
-// once the current photo is on screen so they don't slow it down.
-function preloadNeighbors(dateStr) {
-  [-1, 1].forEach(async step => {
-    const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + step);
-    const e = await fromArchive(d.toISOString().split('T')[0]);
-    if (e && e.media_type === 'image') raceImage(e.url).catch(() => {});
-  });
+// Warm up the next few days in the direction you're browsing (and one the other
+// way), one after another, so Previous / Next are usually already loaded.
+let direction = -1;
+export function setDirection(d) { direction = d < 0 ? -1 : 1; }
+async function dayEntry(dateStr, offset) {
+  const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + offset);
+  return fromArchive(d.toISOString().split('T')[0]);
+}
+// Finds the next few days with a photo in one direction, skipping videos and gaps.
+async function photoDays(dateStr, step, count) {
+  const out = [];
+  for (let off = step; out.length < count && Math.abs(off) <= 40; off += step) {
+    const e = await dayEntry(dateStr, off);
+    if (e && e.media_type === 'image' && /^https?:/.test(e.url || '')) out.push(e.url);
+  }
+  return out;
+}
+async function preloadNeighbors(dateStr) {
+  const ahead = await photoDays(dateStr, direction, 3);
+  const behind = await photoDays(dateStr, -direction, 1);
+  for (const url of [ahead[0], behind[0], ahead[1], ahead[2]].filter(Boolean)) {
+    if (apodDate.textContent !== dateStr) return;   // they moved on; the new day starts its own warm-up
+    await raceImage(url).catch(() => {});
+  }
 }
 
 export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
@@ -121,6 +146,11 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
   try {
     // Use the local archive first; only ask NASA's API for dates outside it.
     let data = await fromArchive(formattedDate);
+    // A few days are missing from the archive. Skip them right away instead of
+    // asking NASA's API, which is slow and no longer returns the day's photo.
+    if (!data && formattedDate >= '2007-01-01' && formattedDate <= '2025-12-23') {
+      throw new Error('Not in the archive, skipping.');
+    }
     if (!data) {
       const response = await fetch(APOD_URL);
       if (!response.ok) {
@@ -150,18 +180,28 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       // Set the source and alt text for the APOD image. NASA's old apod.nasa.gov
       // image server stopped answering reliably after the 2026 move to
       // science.nasa.gov, so fall back to the Internet Archive, then an image proxy.
-      apodImage.classList.remove('loaded');
-      apodImage.classList.add('preview');
-      apodImage.onerror = null;
-      apodImage.onload = () => apodImage.classList.add('loaded');
-      apodImage.src = previewSrc(data.url);
       const forDate = formattedDate;
-      raceImage(data.url).then(src => {
-        if (apodDate.textContent !== forDate) return;      // moved on to another day
-        apodImage.onload = () => { apodImage.classList.remove('preview'); apodImage.classList.add('loaded'); };
-        apodImage.src = src;
-        preloadNeighbors(forDate);
-      }).catch(() => { apodImage.classList.remove('preview'); });
+      if (ready[data.url]) {
+        // Already warmed up: show it straight away, no blur step.
+        apodImage.classList.remove('preview');
+        apodImage.onerror = null;
+        apodImage.onload = () => apodImage.classList.add('loaded');
+        apodImage.src = ready[data.url];
+        if (apodImage.complete && apodImage.naturalWidth) apodImage.classList.add('loaded');
+        setTimeout(() => preloadNeighbors(forDate), 0);
+      } else {
+        apodImage.classList.remove('loaded');
+        apodImage.classList.add('preview');
+        apodImage.onerror = null;
+        apodImage.onload = () => apodImage.classList.add('loaded');
+        apodImage.src = previewSrc(data.url);
+        raceImage(data.url).then(src => {
+          if (apodDate.textContent !== forDate) return;      // moved on to another day
+          apodImage.onload = () => { apodImage.classList.remove('preview'); apodImage.classList.add('loaded'); };
+          apodImage.src = src;
+          preloadNeighbors(forDate);
+        }).catch(() => { apodImage.classList.remove('preview'); });
+      }
       apodImage.alt = data.title;
       
       // Display the image in the UI.
@@ -172,6 +212,7 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
       
       // Create and display the video container with the provided URL.
       createVideoContainer(data.url);
+      setTimeout(() => preloadNeighbors(formattedDate), 0);
     } else {
       // Throw error if the media type is neither image nor video.
       throw new Error('No valid media for this date.');
@@ -228,6 +269,7 @@ function createVideoContainer(url) {
  * @param {Function} fetchAndDisplayFunc - Function to fetch and display the APOD.
  */
 export async function changeDate(days, currentDateState, setCurrentDate, fetchAndDisplayFunc) {
+  setDirection(days);
   // Normalize today's date.
   const today = normalizeDate(new Date(Math.min(Date.now(), LATEST_APOD_DATE.getTime())));
   
