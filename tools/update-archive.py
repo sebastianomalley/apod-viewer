@@ -10,7 +10,7 @@ Run from the repo root: python3 tools/update-archive.py
 Standard library only, so it runs anywhere with Python 3.
 """
 import html, json, re, sys, time, urllib.request, urllib.error
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
@@ -50,34 +50,76 @@ def date_from_slug(url):
     return None
 
 
-def feed_links(since):
-    """Article URLs newer than `since`, walking back through feed pages."""
+def add_link(found, link, since, d=None):
+    link = html.unescape(link.strip())
+    if 'apod-' not in link:
+        return None
+    d = date_from_slug(link) or d
+    if d and d > since:
+        found.setdefault(d, link)
+    return d
+
+
+def feed_links(since, found):
+    """Newest ~30 days from the APOD RSS feed."""
+    xml = get(FEEDS[0])
+    for item in re.findall(r'<item>(.*?)</item>', xml or '', re.S):
+        link = re.search(r'<link>\s*(.*?)\s*</link>', item, re.S)
+        pub = re.search(r'<pubDate>(.*?)</pubDate>', item)
+        d = parsedate_to_datetime(pub.group(1)).date().isoformat() if pub else None
+        if link:
+            add_link(found, link.group(1), since, d)
+    print(f'feed: {len(found)} new')
+
+
+def api_links(since, found):
+    """Older days through the WordPress REST API (image-article posts)."""
+    base = 'https://science.nasa.gov/wp-json/wp/v2/'
+    for kind in ('image-article', 'image_article', 'posts'):
+        got = 0
+        for page in range(1, 60):
+            js = get(f'{base}{kind}?search=apod&per_page=100&page={page}&after={since}T23:59:59&_fields=link,date,slug')
+            try:
+                rows = json.loads(js) if js else []
+            except ValueError:
+                rows = []
+            if not isinstance(rows, list) or not rows:
+                break
+            for r in rows:
+                if add_link(found, r.get('link', ''), since, (r.get('date') or '')[:10] or None):
+                    got += 1
+            if len(rows) < 100:
+                break
+        print(f'wp-json {kind}: {got} links, {len(found)} new total')
+        if got:
+            return
+
+
+def sitemap_links(since, found):
+    """Fallback: the site's XML sitemaps list every image article."""
+    index = get('https://science.nasa.gov/sitemap_index.xml') or get('https://science.nasa.gov/sitemap.xml') or ''
+    maps = [m for m in re.findall(r'<loc>\s*(.*?)\s*</loc>', index) if 'image' in m or 'apod' in m]
+    print(f'sitemaps to check: {len(maps)}')
+    for sm in maps:
+        xml = get(html.unescape(sm)) or ''
+        for loc in re.findall(r'<loc>\s*(.*?)\s*</loc>', xml):
+            add_link(found, loc, since)
+    print(f'sitemaps: {len(found)} new total')
+
+
+def find_links(since):
     found = {}
-    for feed in FEEDS:
-        for page in range(1, 80):
-            xml = get(feed if page == 1 else f'{feed}?paged={page}')
-            if not xml or '<item' not in xml:
-                break
-            oldest = None
-            for item in re.findall(r'<item>(.*?)</item>', xml, re.S):
-                link = re.search(r'<link>\s*(.*?)\s*</link>', item, re.S)
-                if not link:
-                    continue
-                link = html.unescape(link.group(1).strip())
-                d = date_from_slug(link)
-                if not d:
-                    pub = re.search(r'<pubDate>(.*?)</pubDate>', item)
-                    d = parsedate_to_datetime(pub.group(1)).date().isoformat() if pub else None
-                if not d:
-                    continue
-                oldest = d if oldest is None or d < oldest else oldest
-                if d > since and 'apod' in link:
-                    found.setdefault(d, link)
-            print(f'feed {feed} page {page}: oldest {oldest}, {len(found)} new so far')
-            if oldest is None or oldest <= since:
-                break
-        if found:
-            break
+    feed_links(since, found)
+    have = set(found)
+    # If the feed doesn't reach back to the archive's end, look further.
+    start = date.fromisoformat(since)
+    need = {(start + timedelta(days=i)).isoformat() for i in range(1, (date.today() - start).days + 1)}
+    if need - have:
+        api_links(since, found)
+    if need - set(found):
+        sitemap_links(since, found)
+    missing = sorted(need - set(found))
+    print(f'{len(found)} days found, {len(missing)} still missing' + (f' (first: {missing[:5]})' if missing else ''))
     return found
 
 
@@ -134,7 +176,7 @@ def main():
     arch = load_archive()
     last = max(arch)
     print('archive ends', last)
-    links = feed_links(last)
+    links = find_links(last)
     if not links:
         print('nothing new')
         return

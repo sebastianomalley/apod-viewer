@@ -20,7 +20,7 @@ WORD = re.compile(r'^[A-Za-z]{4,}$')
 def sources(url):
     bare = re.sub(r'^https?://', '', url)
     return [
-        'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare, safe='') + '&w=1400&we&output=png',
+        'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare, safe='') + '&w=1200&we&output=jpg&q=90',
         url,
         'https://web.archive.org/web/2025id_/https://' + bare,
     ]
@@ -44,7 +44,10 @@ def read_words(img_bytes):
         path = f.name
     try:
         out = subprocess.run(['tesseract', path, 'stdout', '--psm', '11', 'tsv'],
-                             capture_output=True, text=True, timeout=120).stdout
+                             capture_output=True, text=True, timeout=90,
+                             env={**os.environ, 'OMP_THREAD_LIMIT': '1'}).stdout
+    except subprocess.TimeoutExpired:
+        return None
     finally:
         os.unlink(path)
     words = []
@@ -65,7 +68,11 @@ def scan(day, url):
     data = fetch(url)
     if data is None:
         return day, None
-    return day, read_words(data)
+    try:
+        return day, read_words(data)
+    except Exception as e:
+        print(f'  {day}: {type(e).__name__}')
+        return day, None
 
 
 def main():
