@@ -19,19 +19,28 @@ WORD = re.compile(r'^[A-Za-z]{4,}$')
 
 def sources(url):
     bare = re.sub(r'^https?://', '', url)
+    archived = 'web.archive.org/web/2025id_/https://' + bare
+    q = '&w=1200&we&output=jpg&q=90'
     return [
-        'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare, safe='') + '&w=1200&we&output=jpg&q=90',
-        url,
-        'https://web.archive.org/web/2025id_/https://' + bare,
+        ('cdn', 'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + bare, safe='') + q),
+        ('cdn-archive', 'https://images.weserv.nl/?url=' + urllib.parse.quote('ssl:' + archived, safe='') + q),
+        ('archive', 'https://' + archived),
+        ('direct', url),
     ]
 
 
+used = {}
+
+
 def fetch(url):
-    for src in sources(url):
+    for name, src in sources(url):
         try:
             with urllib.request.urlopen(urllib.request.Request(src, headers=UA), timeout=60) as r:
+                ctype = r.headers.get('Content-Type', '')
                 data = r.read()
-                if len(data) > 2000:
+                # Only real images count; NASA's old server now answers with a web page.
+                if ctype.startswith('image/') and len(data) > 2000:
+                    used[name] = used.get(name, 0) + 1
                     return data
         except Exception:
             pass
@@ -112,11 +121,12 @@ def main():
                 if words:
                     print(f'  {day}: {" ".join(words[:12])}')
             if n and n % 200 == 0:
+                print(f'  sources used so far: {used}')
                 OCR.write_text(json.dumps(dict(sorted(done.items())), separators=(',', ':')))
                 print(f'  saved, {n} scanned this run')
             refill()
     OCR.write_text(json.dumps(dict(sorted(done.items())), separators=(',', ':')))
-    print(f'scanned {n} this run, {len(done)} total, {len(todo) - n} left')
+    print(f'scanned {n} this run, {len(done)} total, {len(todo) - n} left; sources used: {used}')
 
 
 if __name__ == '__main__':

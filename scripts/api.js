@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=13';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=13'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=14';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=14'; // Put date helpers in storage.js.
 
 
 
