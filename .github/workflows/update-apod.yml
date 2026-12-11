@@ -8,6 +8,9 @@ on:
       scan_minutes:
         description: 'Minutes to spend on the text scan'
         default: '300'
+      remap:
+        description: 'Move old apod.nasa.gov links to science.nasa.gov (yes/no)'
+        default: 'no'
 
 permissions:
   contents: write
@@ -25,6 +28,10 @@ jobs:
 
       - name: Install text recognition and image tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr python3-pil
+
+      - name: Move old image links to NASA's current site
+        if: ${{ github.event.inputs.remap == 'yes' }}
+        run: python3 tools/remap-archive.py
 
       - name: Add new days from science.nasa.gov
         run: python3 tools/update-archive.py
