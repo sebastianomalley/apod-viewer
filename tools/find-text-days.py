@@ -12,14 +12,25 @@ DESC = re.compile(
     r"|\blabels (identify|mark|indicate|show|point)", re.I)
 
 days = []
-for year in range(2007, 2026):
-    data = json.load(open(f'data/apod-{year}.json'))
+import glob
+for path in sorted(glob.glob('data/apod-*.json')):
+    data = json.load(open(path))
     for date, e in data.items():
         if e['m'] != 'image':
             continue
         name = e['u'].rsplit('/', 1)[-1]
         if FILE.search(name) or TITLE.search(e['t']) or DESC.search(e['e']):
             days.append(date)
-days.sort()
+# Add photos where text recognition read real words (tools/scan-text.py).
+# Two or more confident words of 4+ letters counts as text on the image.
+try:
+    ocr = json.load(open('data/ocr.json'))
+except FileNotFoundError:
+    ocr = {}
+days = set(days)
+for date, words in ocr.items():
+    if len(words) >= 2:
+        days.add(date)
+days = sorted(days)
 json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
 print(len(days), 'days flagged')

@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=12';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=12'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=13';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=13'; // Put date helpers in storage.js.
 
 
 
@@ -20,7 +20,7 @@ export async function fetchNasaKey() {
 
 
 // ---------------------------------------------------------------------------
-// Local APOD archive (2007-01-01 to 2025-12-23), one JSON file per year in /data.
+// Local APOD archive (2007-01-01 onward), one JSON file per year in /data.
 // NASA moved APOD to science.nasa.gov in 2026 and the API now hands back a NASA
 // logo instead of the day's image, so the gallery reads from this archive first.
 // ---------------------------------------------------------------------------
@@ -151,7 +151,7 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
     let data = await fromArchive(formattedDate);
     // A few days are missing from the archive. Skip them right away instead of
     // asking NASA's API, which is slow and no longer returns the day's photo.
-    if (!data && formattedDate >= '2007-01-01' && formattedDate <= '2025-12-23') {
+    if (!data && formattedDate >= '2007-01-01' && formattedDate <= LATEST_APOD_DATE.toISOString().slice(0, 10)) {
       throw new Error('Not in the archive, skipping.');
     }
     if (!data) {

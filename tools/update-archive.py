@@ -1,0 +1,167 @@
+"""Adds new Astronomy Picture of the Day entries to data/apod-YYYY.json.
+
+Since 2026 APOD lives on science.nasa.gov as WordPress "image-article" posts
+(e.g. /image-article/apod-2026-december-3-the-dragons-egg/). This reads the
+APOD RSS feed (and its older pages) to find every post newer than the archive,
+opens each post, and saves title, explanation, image and credit in the same
+compact format as the older years: {"t","e","u","h","m","c"}.
+
+Run from the repo root: python3 tools/update-archive.py
+Standard library only, so it runs anywhere with Python 3.
+"""
+import html, json, re, sys, time, urllib.request, urllib.error
+from datetime import date, datetime
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+DATA = Path('data')
+FEEDS = ['https://science.nasa.gov/feed/apod-basic/', 'https://science.nasa.gov/feed/apod/']
+UA = {'User-Agent': 'apod-viewer-archive/1.0 (+https://github.com/sebastianomalley/apod-viewer)'}
+MONTHS = {m: i for i, m in enumerate(['january', 'february', 'march', 'april', 'may', 'june', 'july',
+                                       'august', 'september', 'october', 'november', 'december'], 1)}
+
+
+def get(url, tries=4):
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                return r.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            print(f'  HTTP {e.code} on {url}, retrying')
+        except Exception as e:
+            print(f'  {type(e).__name__} on {url}, retrying')
+        time.sleep(3 * (i + 1))
+    return None
+
+
+def load_archive():
+    arch = {}
+    for f in sorted(DATA.glob('apod-*.json')):
+        arch.update(json.loads(f.read_text()))
+    return arch
+
+
+def date_from_slug(url):
+    m = re.search(r'apod-(\d{4})-([a-z]+)-(\d{1,2})', url)
+    if m and m.group(2) in MONTHS:
+        return date(int(m.group(1)), MONTHS[m.group(2)], int(m.group(3))).isoformat()
+    return None
+
+
+def feed_links(since):
+    """Article URLs newer than `since`, walking back through feed pages."""
+    found = {}
+    for feed in FEEDS:
+        for page in range(1, 80):
+            xml = get(feed if page == 1 else f'{feed}?paged={page}')
+            if not xml or '<item' not in xml:
+                break
+            oldest = None
+            for item in re.findall(r'<item>(.*?)</item>', xml, re.S):
+                link = re.search(r'<link>\s*(.*?)\s*</link>', item, re.S)
+                if not link:
+                    continue
+                link = html.unescape(link.group(1).strip())
+                d = date_from_slug(link)
+                if not d:
+                    pub = re.search(r'<pubDate>(.*?)</pubDate>', item)
+                    d = parsedate_to_datetime(pub.group(1)).date().isoformat() if pub else None
+                if not d:
+                    continue
+                oldest = d if oldest is None or d < oldest else oldest
+                if d > since and 'apod' in link:
+                    found.setdefault(d, link)
+            print(f'feed {feed} page {page}: oldest {oldest}, {len(found)} new so far')
+            if oldest is None or oldest <= since:
+                break
+        if found:
+            break
+    return found
+
+
+def meta(page, prop):
+    m = re.search(r'<meta[^>]+(?:property|name)=["\']%s["\'][^>]+content=["\']([^"\']*)' % re.escape(prop), page) \
+        or re.search(r'<meta[^>]+content=["\']([^"\']*)["\'][^>]+(?:property|name)=["\']%s["\']' % re.escape(prop), page)
+    return html.unescape(m.group(1)).strip() if m else ''
+
+
+def clean(text):
+    text = re.sub(r'<[^>]+>', ' ', text)
+    return re.sub(r'\s+', ' ', html.unescape(text)).strip()
+
+
+def parse_article(url, d):
+    page = get(url)
+    if not page:
+        return None
+    title = meta(page, 'og:title') or clean((re.search(r'<title>(.*?)</title>', page, re.S) or [None, ''])[1])
+    title = re.sub(r'^APOD:\s*\d{4}\s+\w+\s+\d{1,2}\s*[–—:-]+\s*', '', title)
+    title = re.sub(r'\s*[-|–]\s*NASA Science\s*$', '', title).strip()
+
+    body = page
+    m = re.search(r'<(article|main)\b.*?</\1>', page, re.S)
+    if m:
+        body = m.group(0)
+    # Explanation: the longest paragraph in the article body.
+    paras = [clean(p) for p in re.findall(r'<p\b[^>]*>(.*?)</p>', body, re.S)]
+    paras = [p for p in paras if len(p) > 120 and 'cookie' not in p.lower()]
+    explanation = max(paras, key=len) if paras else meta(page, 'og:description')
+    explanation = re.sub(r'^Explanation:\s*', '', explanation)
+
+    credit = ''
+    cm = re.search(r'(Image Credit[^<]{0,20}(?:&amp;|&|and)?[^<]{0,20}(?:Copyright)?\s*:?\s*)(.*?)</p>', body, re.S | re.I)
+    if cm:
+        credit = clean(cm.group(2))[:200]
+
+    video = re.search(r'<iframe[^>]+src=["\']([^"\']*(?:youtube|vimeo)[^"\']*)', body, re.I)
+    image = meta(page, 'og:image')
+    if not image:
+        im = re.search(r'<img[^>]+src=["\'](https://assets\.science\.nasa\.gov/[^"\']+)', body)
+        image = im.group(1) if im else ''
+    image = html.unescape(image).split('?')[0]
+
+    if video:
+        src = html.unescape(video.group(1))
+        return {'t': title, 'e': explanation, 'u': src, 'h': src, 'm': 'video', 'c': credit}
+    if image and '/apod/' in image and not re.search(r'nasa-logo|nasa_logo|placeholder', image, re.I):
+        return {'t': title, 'e': explanation, 'u': image + '?w=1280', 'h': image, 'm': 'image', 'c': credit}
+    return {'t': title, 'e': explanation, 'u': 'NA', 'h': 'NA', 'm': 'other', 'c': credit}
+
+
+def main():
+    arch = load_archive()
+    last = max(arch)
+    print('archive ends', last)
+    links = feed_links(last)
+    if not links:
+        print('nothing new')
+        return
+    added = 0
+    for d in sorted(links):
+        entry = parse_article(links[d], d)
+        if not entry or not entry['t']:
+            print('  could not read', d, links[d])
+            continue
+        year = d[:4]
+        f = DATA / f'apod-{year}.json'
+        data = json.loads(f.read_text()) if f.exists() else {}
+        data[d] = entry
+        f.write_text(json.dumps(dict(sorted(data.items())), ensure_ascii=False, separators=(',', ':')))
+        added += 1
+        print(f'  added {d} [{entry["m"]}] {entry["t"][:60]}')
+        time.sleep(0.5)
+    if added:
+        newest = max(load_archive())
+        y, m, dd = map(int, newest.split('-'))
+        p = Path('scripts/storage.js')
+        s = p.read_text()
+        s = re.sub(r'export const LATEST_APOD_DATE = new Date\(\d+, \d+, \d+, 12\); // [\d-]+',
+                   f'export const LATEST_APOD_DATE = new Date({y}, {m - 1}, {dd}, 12); // {newest}', s)
+        p.write_text(s)
+        print('archive now ends', newest)
+
+
+if __name__ == '__main__':
+    main()
