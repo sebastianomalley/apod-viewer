@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=15';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=15'; // Put date helpers in storage.js.
+import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=16';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=16'; // Put date helpers in storage.js.
 
 
 
@@ -53,37 +53,50 @@ function fitWidth() {
 function proxied(bare, w, extra = '') {
   return 'https://images.weserv.nl/?url=' + encodeURIComponent('ssl:' + bare) + '&w=' + w + '&we&output=webp&q=78' + extra;
 }
+// NASA's current site resizes its own images: add ?w= to the address.
+const NASA_SIZED = /^https:\/\/assets\.science\.nasa\.gov\/dynamicimage\//;
+function nasaSized(url, w) {
+  return NASA_SIZED.test(url) ? url.split('?')[0] + '?w=' + w + '&fit=clip' : url;
+}
+function isOldNasa(url) { return /^https?:\/\/apod\.nasa\.gov\//.test(url); }
+
 export function imageSources(url) {
   const bare = url.replace(/^https?:\/\//, '');
   const w = fitWidth();
+  if (!isOldNasa(url)) {
+    // Photos on NASA's current site: straight from NASA, sized to the screen,
+    // with the image CDN as a backup.
+    return {
+      nasa: nasaSized(url, w),
+      proxy: proxied(bare.split('?')[0], w),
+    };
+  }
+  // Days not yet moved to NASA's current site: the Internet Archive's copy
+  // of the old link, through the image CDN. (Being phased out.)
   return {
-    // Two small, resized copies race at once: one fetched from NASA, one from the
-    // Internet Archive's saved copy. Whichever origin is quicker that day wins.
-    proxy: proxied(bare, w),
     proxyArchive: proxied('web.archive.org/web/2025id_/https://' + bare, w),
-    // Full-size backups, only if both of those stall.
     archive: 'https://web.archive.org/web/2025id_/https://' + bare,
-    direct: url,
   };
 }
 // A tiny, blurred copy (about 1 KB) shows right away while the real photo loads.
 export function previewSrc(url) {
-  return proxied(url.replace(/^https?:\/\//, ''), 48, '&blur=2');
+  return NASA_SIZED.test(url) ? nasaSized(url, 48) : proxied(url.replace(/^https?:\/\//, ''), 48, '&blur=2');
 }
 // Smaller copy for the Liked Images thumbnails.
 export function thumbSrc(src) {
+  if (NASA_SIZED.test(src)) return nasaSized(src, 360);
   return /images\.weserv\.nl/.test(src) ? src.replace(/([?&])w=\d+/, '$1w=360').replace(/&blur=\d+/, '') : src;
 }
 
 const raceCache = {};
 const ready = {};   // photos already downloaded
-let fastest = 'proxy';
+let fastest = null;
 const BACKUP_DELAY = 2000; // ms to wait on a source before also trying the next
 export function raceImage(url) {
   if (raceCache[url]) return raceCache[url];
   const sources = imageSources(url);
-  const small = ['proxy', 'proxyArchive'];
-  const order = [...new Set([fastest, ...small, 'archive', 'direct'])];
+  const keys = Object.keys(sources);
+  const order = fastest && keys.includes(fastest) ? [fastest, ...keys.filter(k => k !== fastest)] : keys;
   raceCache[url] = new Promise((resolve, reject) => {
     let failed = 0, started = 0, done = false, timer = null;
     const next = () => {
@@ -101,7 +114,7 @@ export function raceImage(url) {
         clearTimeout(timer); next();
       };
       probe.src = sources[key];
-      // The two small copies start together; full-size backups wait a bit.
+      // The first two start together; any others wait a bit.
       if (started < 2) next();
       else timer = setTimeout(next, BACKUP_DELAY);
     };
