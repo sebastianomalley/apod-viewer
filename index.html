@@ -9,7 +9,7 @@
         />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>NASA APOD Viewer</title>
-        <link rel="stylesheet" href="styles/nasa_apod.css?v=18" />
+        <link rel="stylesheet" href="styles/nasa_apod.css?v=20" />
     </head>
     <body>
         <div id="apod-container">
@@ -19,49 +19,50 @@
             <p id="apod-description">Description</p>
         </div>
 
-        <div id="background-container">
-            <label for="background-level">Set Background:</label>
-            <select id="background-level">
-                <option value="level1">Level 1</option>
-                <option value="level2">Level 2</option>
-                <option value="level3">Level 3</option>
-                <option value="level4">Level 4</option>
-                <option value="level5">Level 5</option>
-                <option value="level6">Level 6</option>
-                <option value="level7">Level 7</option>
-                <option value="level8">Level 8</option>
-                <option value="level9">Level 9</option>
-                <option value="level10">Level 10</option>
-                <option value="level11">Level 11</option>
-                <option value="level12">Level 12</option>
-            </select>
-            <button id="set-background-btn">Apply</button>
+        <!-- Controls: browse, find a date, set a game background. -->
+        <div id="controls">
+            <div class="button-group">
+                <button id="prev-btn" aria-label="Previous day">&#8249; Previous</button>
+                <button id="like-btn"><span>&#9829; Like</span></button>
+                <button id="next-btn" aria-label="Next day">Next &#8250;</button>
+            </div>
+
+            <div class="control-block">
+                <label class="control-label" for="date-input">Go to a date</label>
+                <div id="search-container">
+                    <input type="date" id="date-input" min="1995-06-16" />
+                    <button id="search-btn" class="primary">Go</button>
+                </div>
+            </div>
+
+            <div class="control-block">
+                <label class="control-label" for="background-level">Use this photo in the space game</label>
+                <div id="background-container">
+                    <select id="background-level">
+                        <option value="level1">Level 1</option>
+                        <option value="level2">Level 2</option>
+                        <option value="level3">Level 3</option>
+                        <option value="level4">Level 4</option>
+                        <option value="level5">Level 5</option>
+                        <option value="level6">Level 6</option>
+                        <option value="level7">Level 7</option>
+                        <option value="level8">Level 8</option>
+                        <option value="level9">Level 9</option>
+                        <option value="level10">Level 10</option>
+                        <option value="level11">Level 11</option>
+                        <option value="level12">Level 12</option>
+                    </select>
+                    <button id="set-background-btn" class="accent">Set background</button>
+                </div>
+            </div>
+            <div id="toast" role="status" aria-live="polite"></div>
         </div>
 
-        <div class="button-group">
-            <button id="prev-btn">Previous</button>
-            <button id="next-btn">Next</button>
-            <button id="like-btn">
-                <span>♥ Like</span>
-            </button>
-        </div>
-
-        <!-- Search Section. -->
-        <div id="search-container">
-            <input
-                type="text"
-                id="date-input"
-                placeholder="Enter date (YYYY-MM-DD)"
-                pattern="\d{4}-\d{2}-\d{2}"
-                title="Date must be in the format YYYY-MM-DD"
-            />
-            <button id="search-btn">Search</button>
-        </div>
         <!-- Liked Images Section. -->
         <div id="liked-images-container">
             <h2>Liked Images</h2>
             <div id="sort-container">
-                <label for="sort-options">Sort By:</label>
+                <label class="control-label" for="sort-options">Sort</label>
                 <select id="sort-options">
                     <option value="date-asc">Date (Oldest First)</option>
                     <option value="date-desc">Date (Newest First)</option>
@@ -72,6 +73,6 @@
             <ul id="liked-images-list"></ul>
         </div>
 
-        <script type="module" src="scripts/main.js?v=17"></script>
+        <script type="module" src="scripts/main.js?v=19"></script>
     </body>
 </html>

@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=17';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=17';
-import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=17';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=19';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=19';
+import { apodImage, apodTitle, apodDate, apodDescription, currentMediaType } from './ui.js?v=19';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -11,6 +11,7 @@ const nextBtn = document.getElementById('next-btn'); // Next button element.
 const likeBtn = document.getElementById('like-btn'); // Like button element.
 const likedImagesList = document.getElementById('liked-images-list'); // List container for liked images.
 const dateInput = document.getElementById('date-input'); // Date input field.
+if (dateInput) { const t = new Date(); dateInput.max = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
 const searchBtn = document.getElementById('search-btn'); // Search button element.
 const sortOptions = document.getElementById('sort-options'); // Sort options dropdown.
 
@@ -92,6 +93,17 @@ function removeLikedImage(imageDate) {
   saveLikedImagesList(likedImages); // Save the updated list.
 }
 
+// Short message under the controls that fades away on its own.
+let toastTimer = null;
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
 /**
  * Adds the current image to the list of liked images.
  */
@@ -111,8 +123,9 @@ function likeCurrentImage() {
   if (!isDuplicate) {
     likedImages.push(currentImage); // Add the new image to the list.
     saveLikedImagesList(likedImages); // Save and update the UI.
+    showToast('Added to Liked Images');
   } else {
-    console.warn("Image already liked:", currentImage); // Log a warning for duplicates.
+    showToast('Already in Liked Images');
   }
 }
 
@@ -182,7 +195,7 @@ searchBtn.addEventListener('click', async () => {
       setCurrentDate(selectedDate); // Update the current date state.
     }
   } else {
-    alert('Please enter a valid date in the format YYYY-MM-DD.'); // Alert the user for invalid date format.
+    showToast('Pick a date first'); // Nothing chosen yet.
   }
 });
 
@@ -207,7 +220,7 @@ dateInput.addEventListener('keydown', async (event) => {
         setCurrentDate(selectedDate); // Update the current date state.
       }
     } else {
-      alert('Please enter a valid date in the format YYYY-MM-DD.'); // Alert the user for invalid date format.
+      showToast('Pick a date first'); // Nothing chosen yet.
     }
   }
 });
@@ -226,7 +239,7 @@ setBackgroundBtn.addEventListener('click', () => {
   }
   saveBackground(selectedLevel, selectedDate); // Save the selected background.
   const formattedLevel = selectedLevel.replace('level', 'Level '); // Format the background level text.
-  alert(`Image set to ${formattedLevel}`); // Alert the user of the successful background set.
+  showToast(`Set as the ${formattedLevel} background`); // Confirm without a popup.
 });
 
 // -----------------------------------------------------------------------------
