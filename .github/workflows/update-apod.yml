@@ -23,8 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install text recognition
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr
+      - name: Install text recognition and image tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr python3-pil
 
       - name: Add new days from science.nasa.gov
         run: python3 tools/update-archive.py

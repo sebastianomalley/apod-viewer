@@ -34,3 +34,14 @@ for date, words in ocr.items():
 days = sorted(days)
 json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
 print(len(days), 'days flagged')
+
+# Photos with big flat black gaps along the edges (ragged mosaics, frames).
+# Browsing skips these too; a date search still shows them.
+GAP = 0.06
+try:
+    edges = json.load(open('data/edges.json'))
+except FileNotFoundError:
+    edges = {}
+gaps = sorted(d for d, share in edges.items() if share >= GAP)
+json.dump(gaps, open('data/gap-days.json', 'w'), separators=(',', ':'))
+print(len(gaps), 'days with black edge gaps')
