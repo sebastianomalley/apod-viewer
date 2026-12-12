@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=22';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=22';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=22';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=23';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=23';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=23';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -284,8 +284,21 @@ readMore.addEventListener('click', () => {
   readMore.textContent = open ? 'Show less' : 'Read more';
 });
 
+// Long titles shrink a little so they always fit in the same two lines.
+function fitTitle() {
+  apodTitle.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(apodTitle).fontSize);
+  while (apodTitle.scrollHeight > apodTitle.clientHeight + 1 && size > 16) {
+    size -= 1;
+    apodTitle.style.fontSize = size + 'px';
+  }
+  apodTitle.title = apodTitle.textContent; // Full title on hover, just in case.
+}
+window.addEventListener('resize', fitTitle);
+
 document.addEventListener('apod:shown', () => {
   refreshLikeButton();
+  fitTitle();
   setupReadMore();
 });
 

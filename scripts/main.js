@@ -1,10 +1,10 @@
 // main.js
 
 // Import necessary functions and state variables from other modules.
-import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=22';
-import { updateLikedImagesList } from './eventHandlers.js?v=22'; // Move the UI update logic there.
-import { fetchAndDisplayAPOD } from './api.js?v=22';
-import { showNoImageState } from './ui.js?v=22';
+import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=23';
+import { updateLikedImagesList } from './eventHandlers.js?v=23'; // Move the UI update logic there.
+import { fetchAndDisplayAPOD } from './api.js?v=23';
+import { showNoImageState } from './ui.js?v=23';
 
 /**
  * Initializes the application once the window has fully loaded.
