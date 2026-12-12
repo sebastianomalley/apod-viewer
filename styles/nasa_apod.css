@@ -16,6 +16,8 @@
   --radius: 16px;
   --radius-sm: 12px;
   --page: min(800px, calc(100vw - 32px));
+  --neon: linear-gradient(90deg, #22e4ff, #ff3df2 50%, #ffe14d);
+  --space-font: "Nasalization", var(--font);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -249,3 +251,47 @@ button { font-family: var(--font); cursor: pointer; }
   .brand-source { display: none; }
   #sort-options { width: 140px; }
 }
+
+/* ---------- Shared look with the Defender game ---------- */
+.brand-name, .section-head h2 { font-family: var(--space-font); font-weight: 400; letter-spacing: 0.02em; }
+.brand-mark {
+  background: conic-gradient(from 200deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff);
+  box-shadow: 0 0 0 4px rgba(255, 61, 242, 0.12), 0 0 18px rgba(34, 228, 255, 0.25);
+}
+.eyebrow { background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent; width: fit-content; }
+/* "Set background" gets a neon outline (it's the bridge to the game). */
+#controls button.accent {
+  border: 1px solid transparent; color: #fff;
+  background: linear-gradient(var(--panel-2), var(--panel-2)) padding-box, var(--neon) border-box;
+}
+#controls button.accent:hover { background: linear-gradient(#262630, #262630) padding-box, var(--neon) border-box; }
+
+/* Play Defender card. */
+.play-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 16px 16px 20px; border-radius: var(--radius); text-decoration: none; color: var(--text);
+  border: 1px solid transparent;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 61, 242, 0.18), transparent 55%) padding-box,
+    radial-gradient(120% 140% at 100% 100%, rgba(34, 228, 255, 0.16), transparent 55%) padding-box,
+    linear-gradient(#111116, #111116) padding-box,
+    var(--neon) border-box;
+  transition: transform .15s ease;
+}
+.play-card:hover { transform: translateY(-2px); }
+.play-card:active { transform: scale(0.99); }
+.play-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.play-kicker { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.play-title {
+  font-family: var(--space-font); font-size: 28px; letter-spacing: 0.06em; line-height: 1.1;
+  background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.play-sub { font-size: 14px; color: var(--text-2); }
+.play-btn {
+  flex-shrink: 0; height: 44px; padding: 0 18px; display: grid; place-items: center;
+  border-radius: 999px; background: var(--neon); color: #0b0b0f; font-weight: 700; font-size: 16px;
+}
+
+/* Toast with an action link. */
+#toast.has-link { pointer-events: auto; }
+#toast a { color: #1a1208; font-weight: 800; margin-left: 6px; text-decoration: underline; text-underline-offset: 3px; }
