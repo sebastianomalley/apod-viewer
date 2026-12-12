@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=23';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=23';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=23';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=30';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=30';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=30';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -237,7 +237,7 @@ setBackgroundBtn.addEventListener('click', () => {
   }
   saveBackground(selectedLevel, selectedDate); // Save the selected background.
   const formattedLevel = selectedLevel.replace('level', 'Level '); // Format the background level text.
-  showToast(`Set as the ${formattedLevel} background`, { label: 'Play now \u203A', href: 'https://sebastianomalley.github.io/space-game/' });
+  showToast(`Set as the ${formattedLevel} background`, { label: 'Play now \u203A', href: 'https://sebastianomalley.github.io/space-game/beta/' });
 });
 
 // -----------------------------------------------------------------------------
