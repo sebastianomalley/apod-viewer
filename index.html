@@ -14,7 +14,10 @@
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="APOD" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <link rel="stylesheet" href="styles/nasa_apod.css?v=21" />
+        <!-- Same space font as the Defender game. -->
+        <link rel="preconnect" href="https://fonts.cdnfonts.com" />
+        <link rel="stylesheet" href="https://fonts.cdnfonts.com/css/nasalization-2" />
+        <link rel="stylesheet" href="styles/nasa_apod.css?v=22" />
     </head>
     <body>
         <header class="site-header">
@@ -87,6 +90,16 @@
                 <p id="apod-description"></p>
                 <button id="read-more" type="button" hidden>Read more</button>
             </div>
+
+            <!-- Step 2: the game these backgrounds are for. -->
+            <a class="play-card" href="https://sebastianomalley.github.io/space-game/" target="_blank" rel="noopener">
+                <span class="play-text">
+                    <span class="play-kicker">Your backgrounds are ready</span>
+                    <span class="play-title">DEFENDER</span>
+                    <span class="play-sub">Fly through the photos you picked</span>
+                </span>
+                <span class="play-btn">Play &#8250;</span>
+            </a>
         </main>
 
         <!-- Liked Images. -->
@@ -116,6 +129,6 @@
 
         <div id="toast" role="status" aria-live="polite"></div>
 
-        <script type="module" src="scripts/main.js?v=21"></script>
+        <script type="module" src="scripts/main.js?v=22"></script>
     </body>
 </html>

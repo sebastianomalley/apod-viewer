@@ -42,13 +42,21 @@ export function setLoading(on) {
 
 // Short message at the bottom of the screen that fades away on its own.
 let toastTimer = null;
-export function showToast(text) {
+export function showToast(text, link) {
   const toast = document.getElementById('toast');
   if (!toast) return;
   toast.textContent = text;
+  // Optional action, e.g. "Play now" after setting a game background.
+  if (link) {
+    const a = document.createElement('a');
+    a.href = link.href; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = link.label;
+    toast.append(' ', a);
+  }
+  toast.classList.toggle('has-link', !!link);
   toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), link ? 4000 : 2200);
 }
 
 // Export an object to track the current media type (image or video).
