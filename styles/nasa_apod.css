@@ -361,3 +361,44 @@ button { font-family: var(--font); cursor: pointer; }
 }
 /* Glow layer is wider than the card so its edge never shows while it sways. */
 .play-card::after { inset: -10%; border-radius: 0; }
+
+/* ---------- Play card color cycle (smooth, seamless loop) ----------
+   The gradient repeats twice across a strip 4x the element's width, and the
+   animation slides it exactly one repeat, so the end lines up with the start
+   and there's never a jump. Each spot shows one or two colors at a time, so
+   the change is easy to see. */
+:root {
+  --sign: linear-gradient(90deg,
+    #22e4ff 0%, #ff3df2 16.667%, #ffe14d 33.333%,
+    #22e4ff 50%, #ff3df2 66.667%, #ffe14d 83.333%, #22e4ff 100%);
+}
+@keyframes sign-cycle { from { background-position: 0% 50%; } to { background-position: 66.667% 50%; } }
+@keyframes sign-cycle-border {
+  from { background-position: 0 0, 0 0, 0 0, 0% 50%; }
+  to { background-position: 0 0, 0 0, 0 0, 66.667% 50%; }
+}
+/* Outer glow follows the same colors. */
+@keyframes sign-glow {
+  0%, 100% { box-shadow: 0 0 22px rgba(34, 228, 255, 0.35); }
+  33.333% { box-shadow: 0 0 22px rgba(255, 61, 242, 0.35); }
+  66.667% { box-shadow: 0 0 22px rgba(255, 225, 77, 0.3); }
+}
+.play-card {
+  border-width: 2px;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 61, 242, 0.18), transparent 55%) padding-box,
+    radial-gradient(120% 140% at 100% 100%, rgba(34, 228, 255, 0.16), transparent 55%) padding-box,
+    linear-gradient(#111116, #111116) padding-box,
+    var(--sign) border-box;
+  background-size: auto, auto, auto, 400% 100%;
+  animation: sign-cycle-border 6s linear infinite, sign-glow 6s linear infinite;
+}
+.play-title, .play-btn {
+  background: var(--sign);
+  background-size: 400% 100%;
+  animation: sign-cycle 6s linear infinite;
+}
+.play-title { -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.15)); }
+@media (prefers-reduced-motion: reduce) {
+  .play-card, .play-title, .play-btn { animation: none; }
+}
