@@ -335,3 +335,29 @@ button { font-family: var(--font); cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .play-title, .play-card::after, .brand-mark { animation: none; }
 }
+
+/* The whole Play card shifts together: border, DEFENDER and the Play button
+   drift through the same colors at the same speed, like one glowing sign. */
+.play-card {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 61, 242, 0.18), transparent 55%) padding-box,
+    radial-gradient(120% 140% at 100% 100%, rgba(34, 228, 255, 0.16), transparent 55%) padding-box,
+    linear-gradient(#111116, #111116) padding-box,
+    linear-gradient(90deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff, #ff3df2) border-box;
+  background-size: auto, auto, auto, 300% 100%;
+  animation: card-drift 8s linear infinite;
+}
+@keyframes card-drift {
+  from { background-position: 0 0, 0 0, 0 0, 0% 50%; }
+  to { background-position: 0 0, 0 0, 0 0, 75% 50%; }
+}
+.play-btn {
+  background: linear-gradient(90deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff, #ff3df2);
+  background-size: 300% 100%;
+  animation: neon-drift 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-card, .play-btn { animation: none; }
+}
+/* Glow layer is wider than the card so its edge never shows while it sways. */
+.play-card::after { inset: -10%; border-radius: 0; }
