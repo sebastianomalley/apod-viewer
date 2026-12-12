@@ -307,3 +307,31 @@ button { font-family: var(--font); cursor: pointer; }
 #apod-credit:empty { display: block; }
 #apod-description.clamped { min-height: calc(4 * 1.65em); }
 #read-more[hidden] { display: inline-block; visibility: hidden; }
+
+/* ---------- Gentle animation, like the Defender title (kept to two places) ---------- */
+/* 1. DEFENDER on the Play card: colors drift slowly through the game's gradient. */
+.play-title {
+  background: linear-gradient(90deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff, #ff3df2);
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  animation: neon-drift 8s linear infinite;
+}
+@keyframes neon-drift { from { background-position: 0% 50%; } to { background-position: 75% 50%; } }
+/* The card's soft glow breathes along with it. */
+.play-card { position: relative; overflow: hidden; }
+.play-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: radial-gradient(60% 90% at 15% 20%, rgba(255, 61, 242, 0.16), transparent 70%);
+  animation: glow-breathe 6s ease-in-out infinite alternate;
+}
+@keyframes glow-breathe { from { opacity: 0.35; transform: translateX(-4%); } to { opacity: 1; transform: translateX(4%); } }
+.play-text, .play-btn { position: relative; z-index: 1; }
+
+/* 2. Header logo: the colors slowly turn. */
+.brand-mark { animation: mark-turn 12s linear infinite; }
+@keyframes mark-turn { to { transform: rotate(360deg); } }
+
+/* Anyone whose phone is set to reduce motion gets everything still. */
+@media (prefers-reduced-motion: reduce) {
+  .play-title, .play-card::after, .brand-mark { animation: none; }
+}
