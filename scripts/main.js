@@ -1,10 +1,10 @@
 // main.js
 
 // Import necessary functions and state variables from other modules.
-import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=30';
-import { updateLikedImagesList } from './eventHandlers.js?v=30'; // Move the UI update logic there.
-import { fetchAndDisplayAPOD } from './api.js?v=32';
-import { showNoImageState } from './ui.js?v=30';
+import { currentDate, normalizeDate, getLikedImages, setCurrentDate, LATEST_APOD_DATE } from './storage.js?v=34';
+import { updateLikedImagesList } from './eventHandlers.js?v=34'; // Move the UI update logic there.
+import { fetchAndDisplayAPOD } from './api.js?v=34';
+import { showNoImageState } from './ui.js?v=34';
 
 /**
  * Initializes the application once the window has fully loaded.
@@ -33,9 +33,9 @@ window.onload = async () => {
   // Fetch and display the Astronomy Picture of the Day (APOD) for the current date.
   let success = await fetchAndDisplayAPOD(currentDate);
 
-  // Some days are interactive pages rather than pictures; step back to the
+  // Some days are videos, pages or photos that aren't free to use; step back to the
   // closest day that has one instead of greeting people with an error.
-  for (let i = 0; !success && i < 14; i++) {
+  for (let i = 0; !success && i < 60; i++) {   // (Up to two months: the gallery skips photos that aren't free to use.)
     const prev = normalizeDate(new Date(currentDate));
     prev.setDate(prev.getDate() - 1);
     setCurrentDate(prev);

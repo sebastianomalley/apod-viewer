@@ -450,3 +450,10 @@ button { font-family: var(--font); cursor: pointer; }
 .lp-level.has-photo .lp-dot { display: block; }
 .lp-note { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .lp-dot-key { position: static; display: inline-block; }
+
+/* ---------- About these photos (bottom of the page) ---------- */
+#photo-note { max-width: 760px; margin: 8px auto 48px; padding: 20px 20px 4px; border-top: 1px solid rgba(255,255,255,.08); color: var(--text-2); }
+#photo-note h2 { font-family: var(--space-font); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+#photo-note p { font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
+#photo-note a, #apod-description a { color: #f0a73a; text-decoration: none; font-weight: 600; }
+#photo-note a:hover, #apod-description a:hover { text-decoration: underline; }

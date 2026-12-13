@@ -15,7 +15,7 @@
         <meta name="apple-mobile-web-app-title" content="APOD" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <!-- Same font as the STARHALT game (Starhalt Sans, our own). -->
-        <link rel="stylesheet" href="styles/nasa_apod.css?v=33" />
+        <link rel="stylesheet" href="styles/nasa_apod.css?v=34" />
     </head>
     <body>
         <header class="site-header">
@@ -136,6 +136,18 @@
             <p id="liked-empty">Tap the heart on any photo to save it here.</p>
         </section>
 
+        <!-- Why some APOD days aren't here, with a way to see them all. -->
+        <footer id="photo-note">
+            <h2>About these photos</h2>
+            <p>
+                Every picture in this gallery is free to use in STARHALT. They come from NASA and other
+                space agencies, whose images are shared for everyone to enjoy and learn from. Many
+                Astronomy Pictures of the Day are taken by photographers around the world who own the
+                rights to their work, so those aren't shown here.
+            </p>
+            <a href="https://apod.nasa.gov/apod/archivepix.html" target="_blank" rel="noopener">See every Astronomy Picture of the Day on NASA's site &#8250;</a>
+        </footer>
+
         <!-- Full screen viewer. -->
         <div id="viewer" hidden>
             <img id="viewer-image" alt="" />
@@ -145,7 +157,7 @@
 
         <div id="toast" role="status" aria-live="polite"></div>
 
-        <script type="module" src="scripts/main.js?v=32"></script>
-        <script type="module" src="scripts/levelPicker.js?v=31"></script>
+        <script type="module" src="scripts/main.js?v=34"></script>
+        <script type="module" src="scripts/levelPicker.js?v=34"></script>
     </body>
 </html>

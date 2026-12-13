@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=32';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=30';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=30';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=34';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=34';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=34';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -228,6 +228,10 @@ setBackgroundBtn.addEventListener('click', () => {
   if (currentMediaType.type === 'video') { // Check if the current media is a video.
     showToast('Videos can\'t be game backgrounds');
     return; // Exit the function.
+  }
+  if (currentMediaType.type === 'unavailable') { // A day not shown in this gallery.
+    showToast('Pick a photo from the gallery');
+    return;
   }
   const selectedLevel = backgroundLevelSelect.value; // Get the selected background level.
   const selectedDate = shownDate(); // Get the current APOD date.

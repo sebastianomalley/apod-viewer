@@ -3,7 +3,7 @@
 // site and the game: a button that opens a panel of all 30 levels, grouped by
 // world. The plain <select> stays on the page (hidden) and still holds the
 // chosen level, so the rest of the site works exactly as before.
-import { getBackgrounds } from './storage.js?v=30';
+import { getBackgrounds } from './storage.js?v=34';
 
 const WORLDS = [
   { name: 'Near Earth', boss: 'The Storm', color: '#22e4ff' },

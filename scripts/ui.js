@@ -79,9 +79,31 @@ export function showLoadingState() {
 export function showNoImageState(date) {
   apodImage.style.display = 'none'; // Hide the APOD image.
   apodTitle.textContent = 'No photo for this day'; // Set the title to indicate absence of image.
+  currentMediaType.type = 'unavailable'; // Nothing here to set as a background.
   setDisplayedDate(date.toISOString().split('T')[0]); // Display the selected date.
   setCredit('');
   apodDescription.textContent = 'Try a different date.'; // Suggest navigating to another date.
+  setLoading(false);
+  document.dispatchEvent(new CustomEvent('apod:shown'));
+}
+
+// A searched day whose picture belongs to its photographer (or is a video):
+// it isn't shown here, but NASA's own page for that day is one tap away.
+export function showNotFreeState(date) {
+  clearVideoContainer();
+  apodImage.style.display = 'none';
+  currentMediaType.type = 'unavailable';
+  const ds = date.toISOString().split('T')[0];
+  apodTitle.textContent = 'Not in this gallery';
+  setDisplayedDate(ds);
+  setCredit('');
+  const [y, m, d] = ds.split('-');
+  apodDescription.textContent = "This day's picture belongs to the person who made it (or is a video), so it can't be used in STARHALT. You can still see it on NASA's site: ";
+  const link = document.createElement('a');
+  link.href = `https://apod.nasa.gov/apod/ap${y.slice(2)}${m}${d}.html`;
+  link.target = '_blank'; link.rel = 'noopener';
+  link.textContent = 'Astronomy Picture of the Day';
+  apodDescription.append(link, '.');
   setLoading(false);
   document.dispatchEvent(new CustomEvent('apod:shown'));
 }

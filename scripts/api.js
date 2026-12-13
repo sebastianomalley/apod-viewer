@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDescription, currentMediaType, setDisplayedDate, shownDate, setCredit, setLoading, showToast } from './ui.js?v=30';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=30'; // Put date helpers in storage.js.
+import { showNoImageState, showNotFreeState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDescription, currentMediaType, setDisplayedDate, shownDate, setCredit, setLoading, showToast } from './ui.js?v=34';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=34'; // Put date helpers in storage.js.
 
 
 
@@ -26,13 +26,22 @@ const archiveCache = {};
 const skipList = f => fetch(f).then(r => (r.ok ? r.json() : [])).catch(() => []);
 const textDays = Promise.all([skipList('data/text-days.json'), skipList('data/gap-days.json')])
   .then(([a, b]) => new Set([...a, ...b]));
-async function fromArchive(dateStr) {
+async function archiveEntry(dateStr) {
   const year = dateStr.slice(0, 4);
   if (!(year in archiveCache)) {
     archiveCache[year] = fetch(`data/apod-${year}.json`).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   }
-  const entry = (await archiveCache[year])[dateStr];
-  if (!entry) return null;
+  return (await archiveCache[year])[dateStr] || null;
+}
+// The gallery only shows pictures that are free to use in STARHALT: photos
+// (not videos) with no copyright holder named in APOD's credit line ('NA').
+// Photos owned by their photographers, and any not yet checked, stay hidden.
+function freeToUse(entry) {
+  return !!entry && entry.m === 'image' && entry.c === 'NA';
+}
+async function fromArchive(dateStr) {
+  const entry = await archiveEntry(dateStr);
+  if (!freeToUse(entry)) return null;
   return { title: entry.t, explanation: entry.e, url: entry.u, hdurl: entry.h, media_type: entry.m, copyright: entry.c, date: dateStr };
 }
 
@@ -158,6 +167,9 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
     // fills from science.nasa.gov. No NASA API key is used.
     const data = await fromArchive(formattedDate);
     if (!data) {
+      // A date search for a day whose picture isn't free to use: say so, and
+      // point to that day on NASA's own site.
+      if (isSearch && (await archiveEntry(formattedDate))) { showNotFreeState(utcdate); return true; }
       throw new Error('Not in the archive.');
     }
 
