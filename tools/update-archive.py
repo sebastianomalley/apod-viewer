@@ -176,6 +176,56 @@ def parse_article(url, d):
     return {'t': title, 'e': explanation, 'u': 'NA', 'h': 'NA', 'm': 'other', 'c': credit}
 
 
+def copyright_holder(d):
+    """Reads the day's classic page on apod.nasa.gov and returns who holds the
+    photo's copyright, 'NA' when the credit line claims none (NASA and other
+    free-to-use images), or None when the page can't be read (unknown)."""
+    y, m, dd = d.split('-')
+    page = get(f'https://apod.nasa.gov/apod/ap{y[2:]}{m}{dd}.html', tries=2)
+    if not page:
+        return None
+    text = clean(page)
+    cm = re.search(r'((?:Image|Images|Video|Illustration|Animation|Photo)?\s*Credits?\s*(?:(?:&|and)\s*Copyright)?)\s*:\s*(.*?)(?:Explanation|Text:|Tomorrow)', text, re.I)
+    if not cm:
+        return None
+    label, credit = cm.group(1), cm.group(2).strip(' ;')
+    if 'copyright' in label.lower():
+        return credit[:200] or 'Copyrighted'
+    hm = re.search(r'Copyright\s*:?\s*(.*)', credit, re.I)
+    if hm:
+        return (hm.group(1).strip(' ;') or credit)[:200]
+    return 'NA'
+
+
+def needs_copyright_check(d, e):
+    """2025 onward: entries saved from NASA's new site have no reliable copyright
+    field (blank, or a page footer picked up by mistake)."""
+    c = e.get('c') or ''
+    return d >= '2025-01-01' and e.get('m') == 'image' and (not c or 'Authors & editors' in c)
+
+
+def fill_copyrights(limit=600):
+    """Checks every photo whose copyright status is unknown. Unknown photos stay
+    blank, so the gallery keeps them hidden until they can be checked."""
+    done = 0
+    for f in sorted(DATA.glob('apod-*.json')):
+        data = json.loads(f.read_text())
+        changed = False
+        for d, e in sorted(data.items()):
+            if done >= limit or not needs_copyright_check(d, e):
+                continue
+            done += 1
+            holder = copyright_holder(d)
+            if holder is None:
+                print('  copyright: could not check', d)
+                continue
+            e['c'] = holder; changed = True
+            print('  copyright', d, holder[:60])
+            time.sleep(0.3)
+        if changed:
+            f.write_text(json.dumps(dict(sorted(data.items())), ensure_ascii=False, separators=(',', ':')))
+
+
 def main():
     arch = load_archive()
     last = max(arch)
@@ -211,3 +261,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+    fill_copyrights()
