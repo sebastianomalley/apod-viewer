@@ -1,9 +1,9 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=35';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=35';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=35';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=36';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=36';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=36';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -138,9 +138,6 @@ function sortLikedImages(criteria) {
       break;
     case 'date-desc':
       likedImages.sort((a, b) => new Date(b.date) - new Date(a.date)); // Sort by descending date.
-      break;
-    case 'type-image':
-      likedImages.sort((a, b) => (a.isVideo === b.isVideo ? 0 : a.isVideo ? 1 : -1)); // Sort images before videos.
       break;
   }
   saveLikedImagesList(likedImages); // Save and update the UI.
