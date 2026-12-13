@@ -3,7 +3,7 @@
 // site and the game: a button that opens a panel of all 30 levels, grouped by
 // world. The plain <select> stays on the page (hidden) and still holds the
 // chosen level, so the rest of the site works exactly as before.
-import { getBackgrounds } from './storage.js?v=38';
+import { getBackgrounds } from './storage.js?v=39';
 
 const WORLDS = [
   { name: 'Near Earth', boss: 'The Storm', color: '#22e4ff' },
@@ -20,6 +20,8 @@ const WORLDS = [
 export const FREE_LEVELS = 6;
 export function fullGame() {
   try {
+    // Opened from the full game (the game adds full=1, also on its ?debug&full test links).
+    if (new URLSearchParams(location.search).get('full') === '1') return true;
     return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() &&
       localStorage.getItem('starhalt-full') === '1');
   } catch (e) { return false; }
