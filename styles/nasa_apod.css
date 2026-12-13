@@ -255,7 +255,7 @@ button { font-family: var(--font); cursor: pointer; }
   #sort-options { width: 140px; }
 }
 
-/* ---------- Shared look with the Defender game ---------- */
+/* ---------- Shared look with the STARHALT ---------- */
 .brand-name, .section-head h2 { font-family: var(--space-font); font-weight: 700; letter-spacing: 0.02em; }
 .brand-mark {
   background: conic-gradient(from 200deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff);
@@ -269,7 +269,7 @@ button { font-family: var(--font); cursor: pointer; }
 }
 #controls button.accent:hover { background: linear-gradient(#262630, #262630) padding-box, var(--neon) border-box; }
 
-/* Play Defender card. */
+/* Play STARHALT card. */
 .play-card {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 16px 16px 16px 20px; border-radius: var(--radius); text-decoration: none; color: var(--text);
@@ -311,8 +311,8 @@ button { font-family: var(--font); cursor: pointer; }
 #apod-description.clamped { min-height: calc(4 * 1.65em); }
 #read-more[hidden] { display: inline-block; visibility: hidden; }
 
-/* ---------- Gentle animation, like the Defender title (kept to two places) ---------- */
-/* 1. DEFENDER on the Play card: colors drift slowly through the game's gradient. */
+/* ---------- Gentle animation, like the STARHALT title (kept to two places) ---------- */
+/* 1. STARHALT on the Play card: colors drift slowly through the game's gradient. */
 .play-title {
   background: linear-gradient(90deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff, #ff3df2);
   background-size: 300% 100%;
@@ -339,7 +339,7 @@ button { font-family: var(--font); cursor: pointer; }
   .play-title, .play-card::after, .brand-mark { animation: none; }
 }
 
-/* The whole Play card shifts together: border, DEFENDER and the Play button
+/* The whole Play card shifts together: border, STARHALT and the Play button
    drift through the same colors at the same speed, like one glowing sign. */
 .play-card {
   background:

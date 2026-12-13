@@ -1,20 +1,20 @@
-# NASA APOD Image Gallery and Defender Game Integration
+# NASA APOD Image Gallery and STARHALT Integration
 
 ![APOD Icon](assets/images/apod_favicon.ico)
 
 ## Introduction
 
-This project is a front-end application that fetches NASA’s Astronomy Picture of the Day (APOD) and presents it in a user-friendly gallery format. Originally inspired by the need to find suitable background images for a space game called *Defender*, this tool makes browsing APOD images easier, more enjoyable, and directly useful for customizing the game’s aesthetics.
+This project is a front-end application that fetches NASA’s Astronomy Picture of the Day (APOD) and presents it in a user-friendly gallery format. Originally inspired by the need to find suitable background images for a space game called *STARHALT*, this tool makes browsing APOD images easier, more enjoyable, and directly useful for customizing the game’s aesthetics.
 
 ---
 
 ## Background (Context)
 
-In the Defender game, each level has a space-themed background. Sourcing these backgrounds from NASA’s APOD website proved cumbersome: each image required manually clicking through a calendar-like interface, making it hard to quickly find the perfect images. This project streamlines that process by:
+In STARHALT, each level has a space-themed background. Sourcing these backgrounds from NASA’s APOD website proved cumbersome: each image required manually clicking through a calendar-like interface, making it hard to quickly find the perfect images. This project streamlines that process by:
 
 - Letting users easily browse through APOD images by date.
 - Allowing users to “like” and save interesting images to a favorites list.
-- Providing a seamless way to apply a chosen image as a Defender game level background.
+- Providing a seamless way to apply a chosen image as a STARHALT level background.
 
 By turning a previously tedious search into a fun and interactive gallery, it enhances both the game’s quality and the user experience.
 
@@ -26,13 +26,13 @@ By turning a previously tedious search into a fun and interactive gallery, it en
   Navigate through APOD images using previous/next buttons or arrow keys. Jump directly to a specific date to find a particular APOD quickly.
 
 - **Image and Video Support:**  
-  APOD includes both images and videos. Images can be viewed and applied to the Defender game. Videos can be watched but not applied as backgrounds.
+  APOD includes both images and videos. Images can be viewed and applied to STARHALT. Videos can be watched but not applied as backgrounds.
 
 - **Liking and Favorites List:**  
   “Like” an image or video to add it to your favorites list for easy retrieval. Liked items persist across sessions via local storage.
 
-- **Integration with Defender Game:**  
-  Select a favorite image and apply it to a chosen Defender game level directly from the gallery. When you load the Defender game afterward, your selected background will be ready.
+- **Integration with STARHALT:**  
+  Select a favorite image and apply it to a chosen STARHALT level directly from the gallery. When you load STARHALT afterward, your selected background will be ready.
 
 - **Local Storage Persistence:**  
   Your liked images and chosen backgrounds are stored in local storage, ensuring they remain available even after closing the browser.
@@ -61,17 +61,17 @@ By turning a previously tedious search into a fun and interactive gallery, it en
 - **Liking and Favorites:**  
   Click the “Like” button on an APOD image or video to add it to your favorites list. Access your favorites at any time to revisit previously liked content.
 
-- **Applying to Defender Game Levels:**  
-  Choose a Defender game level from the dropdown menu, then click the “Apply” button to set the currently viewed APOD image as that level’s background.
+- **Applying to STARHALT Levels:**  
+  Choose a STARHALT level from the dropdown menu, then click the “Apply” button to set the currently viewed APOD image as that level’s background.
 
 - **Videos Not Applicable as Backgrounds:**  
   If you attempt to apply a video as a background, an error message will explain that only images are supported.
 
 ---
 
-## Integration with the Defender Game
+## Integration with STARHALT
 
-After choosing and applying an APOD image to a game level, simply load or refresh the Defender game. The selected image will replace the default background for that level, making the experience more personalized and visually appealing. No additional steps are required; the integration is handled entirely on the client side.
+After choosing and applying an APOD image to a game level, simply load or refresh STARHALT. The selected image will replace the default background for that level, making the experience more personalized and visually appealing. No additional steps are required; the integration is handled entirely on the client side.
 
 ---
 
@@ -117,8 +117,8 @@ This is purely an optional future improvement; the current setup is perfectly ac
 1. **Main Gallery View:**  
    ![Main Gallery](assets/images/NASA_mainGallery.png)
 
-2. **Applying an APOD to a Defender Level:**  
-   ![Defender Level](assets/images/NASA_defenderLevel.png)
+2. **Applying an APOD to a STARHALT Level:**  
+   ![STARHALT Level](assets/images/NASA_defenderLevel.png)
 
 3. **Error Handling Example:**  
    ![Error Handling](assets/images/NASA_errorHandling.png)
@@ -136,7 +136,7 @@ This is purely an optional future improvement; the current setup is perfectly ac
   Implement a service worker to cache images for offline browsing.
 
 - **Additional Customization:**  
-  Allow adjusting brightness or overlays on the chosen backgrounds before applying them to the Defender game.
+  Allow adjusting brightness or overlays on the chosen backgrounds before applying them to STARHALT.
 
 - **State Encapsulation with Closures:**  
   Consider using closures to encapsulate and protect internal state variables in *storage.js*, improving data integrity and maintainability.
@@ -145,6 +145,6 @@ This is purely an optional future improvement; the current setup is perfectly ac
 
 ## Conclusion
 
-This NASA APOD gallery simplifies the process of finding, enjoying, and selecting images from NASA’s APOD service. By integrating seamlessly with the Defender game, it turns a once time-consuming task into a smooth, engaging, and creative experience. With opportunities for future enhancements like closures-based state encapsulation, the project also offers lessons in writing more secure and maintainable code.
+This NASA APOD gallery simplifies the process of finding, enjoying, and selecting images from NASA’s APOD service. By integrating seamlessly with STARHALT, it turns a once time-consuming task into a smooth, engaging, and creative experience. With opportunities for future enhancements like closures-based state encapsulation, the project also offers lessons in writing more secure and maintainable code.
 
-Enjoy exploring the cosmos and customizing your Defender game!
+Enjoy exploring the cosmos and customizing STARHALT!
