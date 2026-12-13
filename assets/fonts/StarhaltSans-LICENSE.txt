@@ -1,0 +1,6 @@
+Starhalt Sans (Regular and Bold)
+(c) 2026 A Digital Media Studio LLC. All rights reserved.
+
+An original typeface drawn for the game STARHALT. Every glyph is built from
+simple geometric shapes in tools/font/build.py and tools/font/glyphs_caps.py;
+no existing font was copied, traced or used as source material.

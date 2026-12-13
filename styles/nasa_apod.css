@@ -1,6 +1,8 @@
 /* NASA Astronomy Picture of the Day viewer.
    Spacing scale: 4, 8, 12, 16, 24, 32, 48px. One accent color (orange). */
-@font-face { font-family: "Audiowide"; src: url("../assets/fonts/Audiowide.woff2") format("woff2"); font-display: swap; }
+/* Starhalt Sans: our own font, drawn for STARHALT (see assets/fonts/StarhaltSans-LICENSE.txt). */
+@font-face { font-family: "Starhalt"; src: url("../assets/fonts/StarhaltSans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Starhalt"; src: url("../assets/fonts/StarhaltSans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 :root {
   --bg: #0b0b0f;
   --panel: #16161b;
@@ -18,7 +20,7 @@
   --radius-sm: 12px;
   --page: min(800px, calc(100vw - 32px));
   --neon: linear-gradient(90deg, #22e4ff, #ff3df2 50%, #ffe14d);
-  --space-font: "Nasalization", var(--font);
+  --space-font: "Starhalt", var(--font);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -254,7 +256,7 @@ button { font-family: var(--font); cursor: pointer; }
 }
 
 /* ---------- Shared look with the Defender game ---------- */
-.brand-name, .section-head h2 { font-family: var(--space-font); font-weight: 400; letter-spacing: 0.02em; }
+.brand-name, .section-head h2 { font-family: var(--space-font); font-weight: 700; letter-spacing: 0.02em; }
 .brand-mark {
   background: conic-gradient(from 200deg, #22e4ff, #ff3df2, #ffe14d, #22e4ff);
   box-shadow: 0 0 0 4px rgba(255, 61, 242, 0.12), 0 0 18px rgba(34, 228, 255, 0.25);
@@ -284,7 +286,7 @@ button { font-family: var(--font); cursor: pointer; }
 .play-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .play-kicker { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .play-title {
-  font-family: var(--space-font); font-size: 28px; letter-spacing: 0.06em; line-height: 1.1;
+  font-family: var(--space-font); font-weight: 700; font-size: 28px; letter-spacing: 0.06em; line-height: 1.1;
   background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .play-sub { font-size: 14px; color: var(--text-2); }
@@ -411,7 +413,7 @@ button { font-family: var(--font); cursor: pointer; }
 #level-picker-btn {
   flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left;
   background: var(--field) !important; border: 1px solid var(--line-2) !important; padding: 0 40px 0 14px !important;
-  font: 400 15px/1 "Audiowide", var(--font) !important; letter-spacing: 0.02em; color: var(--text);
+  font: 400 15px/1 "Starhalt", var(--font) !important; letter-spacing: 0.02em; color: var(--text);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f0a73a' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") !important;
   background-repeat: no-repeat !important; background-position: right 16px center !important;
 }
@@ -425,7 +427,7 @@ button { font-family: var(--font); cursor: pointer; }
 }
 #level-picker[hidden] { display: none; }
 @keyframes lp-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.lp-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-family: "Audiowide", var(--font); }
+.lp-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-family: "Starhalt", var(--font); }
 .lp-num { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--world); }
 .lp-name { font-size: 14px; color: var(--text-2); }
 .lp-levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -433,7 +435,7 @@ button { font-family: var(--font); cursor: pointer; }
   position: relative; height: 48px; border-radius: var(--radius-sm); cursor: pointer;
   background: var(--panel-2) !important; color: var(--text) !important; border: 1px solid var(--line-2) !important; padding: 0 !important;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  font: 400 17px/1 "Audiowide", var(--font) !important; transition: border-color .15s ease, background-color .15s ease, transform .1s ease;
+  font: 400 17px/1 "Starhalt", var(--font) !important; transition: border-color .15s ease, background-color .15s ease, transform .1s ease;
 }
 .lp-level:hover { border-color: var(--world) !important; }
 .lp-level:active { transform: scale(.96); }
