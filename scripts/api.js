@@ -14,11 +14,6 @@ import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './stor
  * @returns {Promise<boolean>} - Returns true if the fetch and display are successful, otherwise false.
  */
 
-export async function fetchNasaKey() {
-  return 'REMOVED_KEY';
-}
-
-
 // ---------------------------------------------------------------------------
 // Local APOD archive (2007-01-01 onward), one JSON file per year in /data.
 // NASA moved APOD to science.nasa.gov in 2026 and the API now hands back a NASA
@@ -153,29 +148,17 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
   // Format the provided date to 'YYYY-MM-DD'.
   const formattedDate = utcdate.toISOString().split('T')[0];
   
-  // Construct the APOD API URL with the formatted date and API key.
-  const key = await fetchNasaKey();
-  const APOD_URL = `https://api.nasa.gov/planetary/apod?api_key=${key}&date=${formattedDate}`;
-  
   console.log("Fetching APOD data for date:", formattedDate);
 
   // Show the loading state in the UI.
   showLoadingState();
 
   try {
-    // Use the local archive first; only ask NASA's API for dates outside it.
-    let data = await fromArchive(formattedDate);
-    // A few days are missing from the archive. Skip them right away instead of
-    // asking NASA's API, which is slow and no longer returns the day's photo.
-    if (!data && formattedDate >= '2007-01-01' && formattedDate <= LATEST_APOD_DATE.toISOString().slice(0, 10)) {
-      throw new Error('Not in the archive, skipping.');
-    }
+    // Everything comes from the local archive (2007 onward), which a daily job
+    // fills from science.nasa.gov. No NASA API key is used.
+    const data = await fromArchive(formattedDate);
     if (!data) {
-      const response = await fetch(APOD_URL);
-      if (!response.ok) {
-        throw new Error('Media not available for this date.');
-      }
-      data = await response.json();
+      throw new Error('Not in the archive.');
     }
 
     // Browsing skips photos with labels or text on them; a date search still shows them.

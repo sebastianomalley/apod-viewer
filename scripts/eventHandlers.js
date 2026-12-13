@@ -1,7 +1,7 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=30';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=32';
 import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=30';
 import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=30';
 
