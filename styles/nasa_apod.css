@@ -468,3 +468,11 @@ body.embedded .play-card { display: none; }
 }
 #back-to-game:hover { background: #c8f7ff; }
 body.embedded { padding-top: 56px; }
+
+/* ---------- Levels in the full game (App Store) ---------- */
+.lp-level.lp-locked { opacity: .45; cursor: not-allowed; }
+.lp-lock { width: 11px; height: 11px; fill: currentColor; stroke: currentColor; vertical-align: -1px; flex: none; }
+.lp-level .lp-lock { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; }
+.lp-full-note { display: flex; gap: 6px; align-items: center; }
+.lp-full-note.is-flash { animation: lp-flash .9s ease; }
+@keyframes lp-flash { 30% { color: #f0a73a; } }

@@ -3,7 +3,7 @@
 // site and the game: a button that opens a panel of all 30 levels, grouped by
 // world. The plain <select> stays on the page (hidden) and still holds the
 // chosen level, so the rest of the site works exactly as before.
-import { getBackgrounds } from './storage.js?v=37';
+import { getBackgrounds } from './storage.js?v=38';
 
 const WORLDS = [
   { name: 'Near Earth', boss: 'The Storm', color: '#22e4ff' },
@@ -13,6 +13,19 @@ const WORLDS = [
   { name: 'The Nebula', boss: 'The Swarm Queen', color: '#ff3df2' },
   { name: 'The Black Hole', boss: 'Dark Star', color: '#a78bff' },
 ];
+
+// The free version (the website) plays World 1 and the first level of
+// World 2. Levels after that are in the full game (the App Store app with
+// the $2.99 unlock), so their photos can only be set there.
+export const FREE_LEVELS = 6;
+export function fullGame() {
+  try {
+    return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() &&
+      localStorage.getItem('starhalt-full') === '1');
+  } catch (e) { return false; }
+}
+export const levelOpen = (lv) => fullGame() || lv <= FREE_LEVELS;
+const LOCK = '<svg class="lp-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke-width="1.8"/></svg>';
 
 const select = document.getElementById('background-level');
 const container = document.getElementById('background-container');
@@ -39,11 +52,13 @@ if (select && container) {
         ${[1, 2, 3, 4, 5].map((k) => {
           const lv = wi * 5 + k;
           const boss = k === 5;
-          return `<button type="button" role="option" class="lp-level${boss ? ' lp-boss' : ''}" data-level="level${lv}" aria-label="Level ${lv}${boss ? ', boss: ' + w.boss : ''}">
-            <span class="lp-n">${lv}</span>${boss ? `<span class="lp-b">Boss</span>` : ''}<span class="lp-dot" aria-hidden="true"></span></button>`;
+          const locked = !levelOpen(lv);
+          return `<button type="button" role="option" class="lp-level${boss ? ' lp-boss' : ''}${locked ? ' lp-locked' : ''}" data-level="level${lv}" aria-label="Level ${lv}${boss ? ', boss: ' + w.boss : ''}${locked ? ', in the full game' : ''}">
+            <span class="lp-n">${lv}</span>${boss ? `<span class="lp-b">Boss</span>` : ''}${locked ? LOCK : ''}<span class="lp-dot" aria-hidden="true"></span></button>`;
         }).join('')}
       </div>
-    </div>`).join('') + '<p class="lp-note"><span class="lp-dot lp-dot-key" aria-hidden="true"></span>Has a photo you picked</p>';
+    </div>`).join('') + '<p class="lp-note"><span class="lp-dot lp-dot-key" aria-hidden="true"></span>Has a photo you picked</p>' +
+    (fullGame() ? '' : `<p class="lp-note lp-full-note">${LOCK}Levels ${FREE_LEVELS + 1} to 30 are in the full game, coming soon to the App Store.</p>`);
   container.insertBefore(panel, select);   // Opens right under the button, above Set background.
 
   const labelFor = (value) => {
@@ -76,6 +91,11 @@ if (select && container) {
     e.stopPropagation();
     const b = e.target.closest('.lp-level');
     if (!b) return;
+    if (b.classList.contains('lp-locked')) {   // Full game only: point to the note.
+      const note = panel.querySelector('.lp-full-note');
+      if (note) { note.classList.remove('is-flash'); void note.offsetWidth; note.classList.add('is-flash'); }
+      return;
+    }
     select.value = b.dataset.level;
     select.dispatchEvent(new Event('change', { bubbles: true }));
     refresh();

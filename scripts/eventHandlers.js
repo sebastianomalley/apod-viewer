@@ -1,10 +1,11 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=37';
-import { EMBEDDED, tellGame } from './embed.js?v=37';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=37';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=37';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=38';
+import { EMBEDDED, tellGame } from './embed.js?v=38';
+import { levelOpen } from './levelPicker.js?v=38';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=38';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=38';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -229,6 +230,10 @@ setBackgroundBtn.addEventListener('click', () => {
     return;
   }
   const selectedLevel = backgroundLevelSelect.value; // Get the selected background level.
+  if (!levelOpen(parseInt(selectedLevel.replace('level', ''), 10))) {   // Full game only.
+    showToast('That level is in the full game, coming soon to the App Store');
+    return;
+  }
   const selectedDate = shownDate(); // Get the current APOD date.
   if (!selectedDate) { // Check if a date is selected.
     showToast('Wait for the photo to load');
