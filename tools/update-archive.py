@@ -176,16 +176,16 @@ def parse_article(url, d):
     return {'t': title, 'e': explanation, 'u': 'NA', 'h': 'NA', 'm': 'other', 'c': credit}
 
 
-def copyright_holder(d):
-    """Reads the day's classic page on apod.nasa.gov and returns who holds the
-    photo's copyright, 'NA' when the credit line claims none (NASA and other
-    free-to-use images), or None when the page can't be read (unknown)."""
-    y, m, dd = d.split('-')
-    page = get(f'https://apod.nasa.gov/apod/ap{y[2:]}{m}{dd}.html', tries=2)
-    if not page:
-        return None
-    text = clean(page)
-    cm = re.search(r'((?:Image|Images|Video|Illustration|Animation|Photo)?\s*Credits?\s*(?:(?:&|and)\s*Copyright)?)\s*:\s*(.*?)(?:Explanation|Text:|Tomorrow)', text, re.I)
+MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+               'September', 'October', 'November', 'December']
+CREDIT = re.compile(r'((?:Image|Images|Video|Illustration|Animation|Photo)?\s*Credits?\s*(?:(?:&|and)\s*Copyright)?)\s*:\s*(.*?)'
+                    r'(?:Explanation|Text:|Authors\s*&\s*editors|NASA Official|A service of|Tomorrow\'s picture|$)', re.I | re.S)
+
+
+def holder_from_text(text):
+    """Who holds the copyright according to an APOD credit line: a name, 'NA'
+    when the line claims no copyright, or None when there is no credit line."""
+    cm = CREDIT.search(text)
     if not cm:
         return None
     label, credit = cm.group(1), cm.group(2).strip(' ;')
@@ -197,17 +197,41 @@ def copyright_holder(d):
     return 'NA'
 
 
+def copyright_holder(d, article=None):
+    """Copyright status for day d: first from the classic page on
+    apod.nasa.gov (only if that page really is day d, since missing days
+    redirect to today's picture), then from the day's article on
+    science.nasa.gov. None means it couldn't be checked."""
+    y, m, dd = d.split('-')
+    page = get(f'https://apod.nasa.gov/apod/ap{y[2:]}{m}{dd}.html', tries=2)
+    if page and f'{y} {MONTH_NAMES[int(m) - 1]} {int(dd)}' in clean(page):
+        found = holder_from_text(clean(page))
+        if found:
+            return found
+    if article:
+        page = get(article, tries=2)
+        if page:
+            body = re.search(r'<(article|main)\b.*?</\1>', page, re.S)
+            return holder_from_text(clean(body.group(0) if body else page))
+    return None
+
+
 def needs_copyright_check(d, e):
     """2025 onward: entries saved from NASA's new site have no reliable copyright
     field (blank, or a page footer picked up by mistake)."""
     c = e.get('c') or ''
-    return d >= '2025-01-01' and e.get('m') == 'image' and (not c or 'Authors & editors' in c)
+    return d >= '2025-01-01' and e.get('m') == 'image' and not c
 
 
 def fill_copyrights(limit=600):
     """Checks every photo whose copyright status is unknown. Unknown photos stay
     blank, so the gallery keeps them hidden until they can be checked."""
     done = 0
+    unknown = sorted(d for f in DATA.glob('apod-*.json') for d, e in json.loads(f.read_text()).items() if needs_copyright_check(d, e))
+    if not unknown:
+        return
+    since = (date.fromisoformat(unknown[0]) - timedelta(days=1)).isoformat()
+    links = find_links(since) if unknown[0] >= '2026-01-01' else {}
     for f in sorted(DATA.glob('apod-*.json')):
         data = json.loads(f.read_text())
         changed = False
@@ -215,7 +239,7 @@ def fill_copyrights(limit=600):
             if done >= limit or not needs_copyright_check(d, e):
                 continue
             done += 1
-            holder = copyright_holder(d)
+            holder = copyright_holder(d, links.get(d))
             if holder is None:
                 print('  copyright: could not check', d)
                 continue
@@ -240,6 +264,10 @@ def main():
         if not entry or not entry['t']:
             print('  could not read', d, links[d])
             continue
+        # Copyright status comes from the classic page ('NA' = free to use);
+        # blank means not checked yet, and the photo stays hidden until it is.
+        if entry['m'] == 'image':
+            entry['c'] = copyright_holder(d, links[d]) or ''
         year = d[:4]
         f = DATA / f'apod-{year}.json'
         data = json.loads(f.read_text()) if f.exists() else {}
