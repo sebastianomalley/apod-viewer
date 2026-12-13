@@ -1,9 +1,10 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=36';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=36';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=36';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=37';
+import { EMBEDDED, tellGame } from './embed.js?v=37';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=37';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=37';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -235,6 +236,12 @@ setBackgroundBtn.addEventListener('click', () => {
   }
   saveBackground(selectedLevel, selectedDate); // Save the selected background.
   const formattedLevel = selectedLevel.replace('level', 'Level '); // Format the background level text.
+  if (EMBEDDED) {
+    // Opened from inside the game: let the game know (it puts the photo up).
+    showToast(`Set as the ${formattedLevel} background`);
+    tellGame({ type: 'starhalt:photo', level: parseInt(selectedLevel.replace('level', ''), 10) });
+    return;
+  }
   showToast(`Set as the ${formattedLevel} background`, { label: 'Play now \u203A', href: 'https://sebastianomalley.github.io/space-game/beta/' });
 });
 
