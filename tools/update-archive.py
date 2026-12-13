@@ -198,22 +198,26 @@ def holder_from_text(text):
 
 
 def copyright_holder(d, article=None):
-    """Copyright status for day d: first from the classic page on
-    apod.nasa.gov (only if that page really is day d, since missing days
-    redirect to today's picture), then from the day's article on
-    science.nasa.gov. None means it couldn't be checked."""
+    """Copyright status for day d, from the classic page on apod.nasa.gov (only
+    if that page really is day d, since missing days redirect to today's
+    picture) and the day's article on science.nasa.gov. If either names a
+    copyright holder, that wins; 'NA' (free to use) only when every page that
+    could be read says so. None means it couldn't be checked."""
     y, m, dd = d.split('-')
+    results = []
     page = get(f'https://apod.nasa.gov/apod/ap{y[2:]}{m}{dd}.html', tries=2)
     if page and f'{y} {MONTH_NAMES[int(m) - 1]} {int(dd)}' in clean(page):
-        found = holder_from_text(clean(page))
-        if found:
-            return found
+        results.append(holder_from_text(clean(page)))
     if article:
         page = get(article, tries=2)
         if page:
             body = re.search(r'<(article|main)\b.*?</\1>', page, re.S)
-            return holder_from_text(clean(body.group(0) if body else page))
-    return None
+            results.append(holder_from_text(clean(body.group(0) if body else page)))
+    results = [r for r in results if r]
+    if not results:
+        return None
+    owned = [r for r in results if r != 'NA']
+    return owned[0] if owned else 'NA'
 
 
 def needs_copyright_check(d, e):
