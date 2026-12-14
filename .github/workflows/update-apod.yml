@@ -37,7 +37,7 @@ jobs:
         run: python3 tools/update-archive.py
 
       - name: Check new photos for people
-        run: pip install -q mediapipe && python3 tools/scan-people.py --minutes 10
+        run: sudo apt-get install -y -qq libegl1 libgles2 libgl1 && pip install -q mediapipe && python3 tools/scan-people.py --minutes 10
 
       - name: Save archive changes now
         run: |
