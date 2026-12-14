@@ -87,9 +87,10 @@ export function showNoImageState(date) {
   document.dispatchEvent(new CustomEvent('apod:shown'));
 }
 
-// A searched day whose picture belongs to its photographer, is a video, or
-// shows people: it isn't shown here, but NASA's own page for that day is one tap away.
-export function showNotFreeState(date, hasPeople = false) {
+// A searched day whose picture belongs to its photographer, is a video, shows
+// people, or has writing on it: it isn't shown here, but NASA's own page for
+// that day is one tap away. reason: 'people', 'text', or '' (owned or a video).
+export function showNotFreeState(date, reason = '') {
   clearVideoContainer();
   apodImage.style.display = 'none';
   currentMediaType.type = 'unavailable';
@@ -98,9 +99,11 @@ export function showNotFreeState(date, hasPeople = false) {
   setDisplayedDate(ds);
   setCredit('');
   const [y, m, d] = ds.split('-');
-  apodDescription.textContent = hasPeople
+  apodDescription.textContent = reason === 'people'
     ? "This day's picture shows people, so it isn't used in STARHALT. You can still see it on NASA's site: "
-    : "This day's picture belongs to the person who made it (or is a video), so it can't be used in STARHALT. You can still see it on NASA's site: ";
+    : reason === 'text'
+      ? "This day's picture has writing or a photographer's mark on it, so it isn't used in STARHALT. You can still see it on NASA's site: "
+      : "This day's picture belongs to the person who made it (or is a video), so it can't be used in STARHALT. You can still see it on NASA's site: ";
   const link = document.createElement('a');
   link.href = `https://apod.nasa.gov/apod/ap${y.slice(2)}${m}${d}.html`;
   link.target = '_blank'; link.rel = 'noopener';

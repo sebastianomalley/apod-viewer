@@ -35,6 +35,26 @@ days = sorted(days)
 json.dump(days, open('data/text-days.json', 'w'), separators=(',', ':'))
 print(len(days), 'days flagged')
 
+# Mark each photo in the archive: x = 1 has writing on it (a label, chart, or
+# a photographer's name or (c) stamped on the image) and is never shown;
+# x = 0 checked and clean. Photos not yet read by tools/scan-text.py get no
+# mark, so they stay hidden until they're checked.
+flag = set(days)
+for path in sorted(glob.glob('data/apod-*.json')):
+    data = json.load(open(path))
+    changed = False
+    for date, e in data.items():
+        if not isinstance(e, dict) or e.get('m') != 'image':
+            continue
+        x = 1 if date in flag else (0 if date in ocr else None)
+        if x is None:
+            if 'x' in e:
+                del e['x']; changed = True
+        elif e.get('x') != x:
+            e['x'] = x; changed = True
+    if changed:
+        open(path, 'w').write(json.dumps(dict(sorted(data.items())), ensure_ascii=False, separators=(',', ':')))
+
 # Photos with big flat black gaps along the edges (ragged mosaics, frames).
 # Turned off: a look at samples showed this mostly caught good photos (the
 # Moon or a planet on black space, silhouettes) and very few real mosaics.
