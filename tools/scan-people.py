@@ -42,6 +42,7 @@ FORCE = {
     '2009-08-30': 0,   # "Candidate Astronauts" are bacteria.
     '2018-02-10': 1,   # Starman: a mannequin in a spacesuit, in a branded car.
     '2018-02-13': 1,   # The same car and mannequin orbiting Earth.
+    '2024-09-13': 0,   # Level 4's photo: aurora and station parts, no people (a false alarm at 0.32).
 }
 
 
