@@ -1,0 +1,46 @@
+name: Check photos for people
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Minutes to spend checking photos'
+        default: '150'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-apod
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the person detector
+        run: pip install -q mediapipe pillow
+
+      - name: Check free photos for people
+        run: python3 tools/scan-people.py --minutes "${{ github.event.inputs.minutes || '150' }}"
+
+      - name: Save results
+        run: |
+          git config user.name "apod-archive-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "People check $(date -u +%Y-%m-%d)"
+          git pull --rebase -X theirs -q origin main
+          git push
+
+      - name: Contact sheets for review
+        run: python3 tools/people-sheet.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: people-sheets
+          path: people-sheets/

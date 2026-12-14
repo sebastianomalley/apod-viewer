@@ -36,6 +36,9 @@ jobs:
       - name: Add new days from science.nasa.gov
         run: python3 tools/update-archive.py
 
+      - name: Check new photos for people
+        run: pip install -q mediapipe && python3 tools/scan-people.py --minutes 10
+
       - name: Save archive changes now
         run: |
           git config user.name "apod-archive-bot"
