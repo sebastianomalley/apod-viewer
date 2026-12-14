@@ -2,6 +2,10 @@ name: People review sheets
 
 on:
   workflow_dispatch:
+    inputs:
+      dates:
+        description: 'Days to look at (space separated); empty = all flagged and borderline'
+        default: ''
 
 permissions:
   contents: write
@@ -12,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
-      - run: python3 tools/people-sheet.py
+      - run: python3 tools/people-sheet.py ${{ github.event.inputs.dates }}
       - name: Save to the people-review branch
         run: |
           git config user.name "apod-archive-bot"

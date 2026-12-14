@@ -30,7 +30,10 @@ def tile(d):
     ImageDraw.Draw(c).text((4, 228), f"{d} {scores.get(d, '?')}", fill=(255, 255, 0))
     return c
 
-for name, days in (('flagged', flagged), ('borderline', border)):
+groups = (('flagged', flagged), ('borderline', border))
+if len(sys.argv) > 1:   # Specific days to look at: python3 tools/people-sheet.py 2024-09-13 2018-05-29
+    groups = (('check', [d for d in sys.argv[1:] if d in entries]),)
+for name, days in groups:
     with ThreadPoolExecutor(8) as pool:
         tiles = list(pool.map(tile, days))
     for n in range(0, len(tiles), 48):

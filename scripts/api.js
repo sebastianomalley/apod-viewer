@@ -1,8 +1,8 @@
 // api.js
 
 // Import necessary functions and elements from other modules.
-import { showNoImageState, showNotFreeState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDescription, currentMediaType, setDisplayedDate, shownDate, setCredit, setLoading, showToast } from './ui.js?v=39';
-import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=39'; // Put date helpers in storage.js.
+import { showNoImageState, showNotFreeState, showLoadingState, clearVideoContainer, apodImage, apodTitle, apodDescription, currentMediaType, setDisplayedDate, shownDate, setCredit, setLoading, showToast } from './ui.js?v=40';
+import { currentDate, normalizeDate, formatDate, LATEST_APOD_DATE } from './storage.js?v=40'; // Put date helpers in storage.js.
 
 
 
@@ -34,10 +34,11 @@ async function archiveEntry(dateStr) {
   return (await archiveCache[year])[dateStr] || null;
 }
 // The gallery only shows pictures that are free to use in STARHALT: photos
-// (not videos) with no copyright holder named in APOD's credit line ('NA').
-// Photos owned by their photographers, and any not yet checked, stay hidden.
+// (not videos) with no copyright holder named in APOD's credit line ('NA'),
+// checked and clear of people (p: 0, from tools/scan-people.py). Photos owned
+// by their photographers, photos with people, and any not yet checked stay hidden.
 function freeToUse(entry) {
-  return !!entry && entry.m === 'image' && entry.c === 'NA';
+  return !!entry && entry.m === 'image' && entry.c === 'NA' && entry.p === 0;
 }
 async function fromArchive(dateStr) {
   const entry = await archiveEntry(dateStr);
@@ -169,7 +170,7 @@ export async function fetchAndDisplayAPOD(utcdate, isSearch = false) {
     if (!data) {
       // A date search for a day whose picture isn't free to use: say so, and
       // point to that day on NASA's own site.
-      if (isSearch && (await archiveEntry(formattedDate))) { showNotFreeState(utcdate); return true; }
+      if (isSearch) { const e = await archiveEntry(formattedDate); if (e) { showNotFreeState(utcdate, e.c === 'NA' && e.p === 1); return true; } }
       throw new Error('Not in the archive.');
     }
 

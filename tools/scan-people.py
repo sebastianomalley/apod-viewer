@@ -25,13 +25,24 @@ MODEL_URL = ('https://storage.googleapis.com/mediapipe-models/object_detector/'
              'efficientdet_lite2/float32/latest/efficientdet_lite2.tflite')
 UA = {'User-Agent': 'apod-viewer-scan/1.0 (+https://github.com/sebastianomalley/apod-viewer)'}
 # A photo is hidden when the detector is at least this sure it sees a person.
-THRESHOLD = 0.35
+THRESHOLD = 0.2   # Set from a look at the review sheets: real people turned up down to about 0.2.
 CUES = re.compile(
     r"\b(spacewalk\w*|untethered|EVA"
     r"|(?:astronauts?|cosmonauts?|taikonauts?|crew members?) (?:float\w*|pictured|seen|visible|appears?|stands?|standing|poses?|posing|works?|working)"
     r"|(?:people|person|figures?|someone|onlookers|spectators|skywatchers|stargazers|photographers?) "
     r"(?:in the foreground|stands?|standing|sits?|sitting|poses?|posing|watch\w*|looks? on|gazes?|gather\w*)"
     r"|crowds?)\b", re.I)
+
+
+# Title cues: astronauts and spacewalks the detector can miss (a helmet
+# close-up, a tiny figure against Earth), and astronaut selfies.
+TITLE_CUES = re.compile(r"\b(astronauts?|cosmonauts?|taikonauts?|spacewalk\w*|lunar selfie)\b", re.I)
+# Checked by eye: 1 = hide (has a person or a person-like figure), 0 = clear.
+FORCE = {
+    '2009-08-30': 0,   # "Candidate Astronauts" are bacteria.
+    '2018-02-10': 1,   # Starman: a mannequin in a spacesuit, in a branded car.
+    '2018-02-13': 1,   # The same car and mannequin orbiting Earth.
+}
 
 
 def thumb(url):
@@ -62,16 +73,6 @@ def main():
     args = ap.parse_args()
     stop = time.time() + args.minutes * 60
 
-    import mediapipe as mp
-    from mediapipe.tasks import python as mpt
-    from mediapipe.tasks.python import vision
-    if not MODEL.exists():
-        MODEL.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(MODEL_URL, MODEL)
-    detector = vision.ObjectDetector.create_from_options(vision.ObjectDetectorOptions(
-        base_options=mpt.BaseOptions(model_asset_path=str(MODEL)),
-        score_threshold=0.15, category_allowlist=['person'], max_results=5))
-
     scores = json.loads(SCORES.read_text()) if SCORES.exists() else {}
     years = {}
     todo = []
@@ -82,6 +83,16 @@ def main():
             if isinstance(e, dict) and e.get('m') == 'image' and e.get('c') == 'NA' and date not in scores:
                 todo.append((date, e['u']))
     print(len(todo), 'photos to check')
+    if todo:
+        import mediapipe as mp
+        from mediapipe.tasks import python as mpt
+        from mediapipe.tasks.python import vision
+        if not MODEL.exists():
+            MODEL.parent.mkdir(parents=True, exist_ok=True)
+            urllib.request.urlretrieve(MODEL_URL, MODEL)
+        detector = vision.ObjectDetector.create_from_options(vision.ObjectDetectorOptions(
+            base_options=mpt.BaseOptions(model_asset_path=str(MODEL)),
+            score_threshold=0.15, category_allowlist=['person'], max_results=5))
 
     done = 0
     with ThreadPoolExecutor(args.workers) as pool:
@@ -117,11 +128,12 @@ def main():
             if not (isinstance(e, dict) and e.get('m') == 'image' and e.get('c') == 'NA'):
                 continue
             s = scores.get(date)
-            cue = bool(CUES.search(e.get('t', '') + ' . ' + e.get('e', '')))
+            cue = bool(CUES.search(e.get('t', '') + ' . ' + e.get('e', ''))) or bool(TITLE_CUES.search(e.get('t', '')))
             if s is None or s < 0:
                 p = 1 if cue else None
             else:
                 p = 1 if (s >= THRESHOLD or cue) else 0
+            p = FORCE.get(date, p)
             if p is None:
                 if 'p' in e:
                     del e['p']; changed = True

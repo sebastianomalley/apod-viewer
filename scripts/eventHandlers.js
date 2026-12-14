@@ -1,11 +1,11 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=39';
-import { EMBEDDED, tellGame } from './embed.js?v=39';
-import { levelOpen } from './levelPicker.js?v=39';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=39';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=39';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=40';
+import { EMBEDDED, tellGame } from './embed.js?v=40';
+import { levelOpen } from './levelPicker.js?v=40';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=40';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=40';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
