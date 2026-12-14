@@ -1,0 +1,23 @@
+name: People review sheets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sheets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+      - run: python3 tools/people-sheet.py
+      - name: Save to the people-review branch
+        run: |
+          git config user.name "apod-archive-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -B people-review
+          git add -f people-sheets
+          git commit -m "People review sheets $(date -u +%Y-%m-%d)"
+          git push -f origin people-review
