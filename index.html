@@ -15,7 +15,7 @@
         <meta name="apple-mobile-web-app-title" content="APOD" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <!-- Same font as the STARHALT game (Starhalt Sans, our own). -->
-        <link rel="stylesheet" href="styles/nasa_apod.css?v=41" />
+        <link rel="stylesheet" href="styles/nasa_apod.css?v=42" />
     </head>
     <body>
         <header class="site-header">
@@ -105,6 +105,8 @@
             <div id="description-wrap">
                 <p id="apod-description"></p>
                 <button id="read-more" type="button" hidden>Read more</button>
+                <!-- A problem with this photo (someone in it, writing on it, anything else): email us. -->
+                <a id="report-photo" href="mailto:hello@adigitalmediastudio.com" hidden>Report this photo</a>
             </div>
 
             <!-- Step 2: the game these backgrounds are for. -->
@@ -155,8 +157,8 @@
 
         <div id="toast" role="status" aria-live="polite"></div>
 
-        <script type="module" src="scripts/main.js?v=41"></script>
-        <script type="module" src="scripts/levelPicker.js?v=41"></script>
-        <script type="module" src="scripts/embed.js?v=41"></script>
+        <script type="module" src="scripts/main.js?v=42"></script>
+        <script type="module" src="scripts/levelPicker.js?v=42"></script>
+        <script type="module" src="scripts/embed.js?v=42"></script>
     </body>
 </html>

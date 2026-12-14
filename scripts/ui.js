@@ -77,6 +77,7 @@ export function showLoadingState() {
  * @param {Date} date - The date for which no image is available.
  */
 export function showNoImageState(date) {
+  const rp = document.getElementById('report-photo'); if (rp) rp.hidden = true;   // Nothing to report here.
   apodImage.style.display = 'none'; // Hide the APOD image.
   apodTitle.textContent = 'No photo for this day'; // Set the title to indicate absence of image.
   currentMediaType.type = 'unavailable'; // Nothing here to set as a background.
@@ -91,6 +92,7 @@ export function showNoImageState(date) {
 // people, or has writing on it: it isn't shown here, but NASA's own page for
 // that day is one tap away. reason: 'people', 'text', or '' (owned or a video).
 export function showNotFreeState(date, reason = '') {
+  const rp = document.getElementById('report-photo'); if (rp) rp.hidden = true;   // Nothing to report here.
   clearVideoContainer();
   apodImage.style.display = 'none';
   currentMediaType.type = 'unavailable';

@@ -133,6 +133,9 @@ button { font-family: var(--font); cursor: pointer; }
   color: var(--accent); font-size: 15px; font-weight: 600;
 }
 #read-more[hidden] { display: none; }
+#report-photo { display: block; width: fit-content; margin-top: 14px; font-size: 13px; color: var(--muted); text-decoration: none; }
+#report-photo:hover { color: var(--text-2); text-decoration: underline; }
+#report-photo[hidden] { display: none; }
 
 /* ---------- Controls ---------- */
 #controls {

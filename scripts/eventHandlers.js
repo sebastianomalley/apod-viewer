@@ -1,11 +1,11 @@
 // eventHandlers.js
 
 // Import necessary functions and elements from other modules.
-import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=41';
-import { EMBEDDED, tellGame } from './embed.js?v=41';
-import { levelOpen } from './levelPicker.js?v=41';
-import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=41';
-import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=41';
+import { fetchAndDisplayAPOD, changeDate, thumbSrc } from './api.js?v=42';
+import { EMBEDDED, tellGame } from './embed.js?v=42';
+import { levelOpen } from './levelPicker.js?v=42';
+import { currentDate, setCurrentDate, formatDate, normalizeDate, getLikedImages, setLikedImages, saveBackground, getBackgrounds } from './storage.js?v=42';
+import { apodImage, apodTitle, apodDescription, currentMediaType, shownDate, showToast } from './ui.js?v=42';
 
 // Select DOM elements for interaction.
 const prevBtn = document.getElementById('prev-btn'); // Previous button element.
@@ -462,3 +462,14 @@ viewer.addEventListener('wheel', (e) => {
   if (zoom.s === 1) { zoom.x = 0; zoom.y = 0; }
   applyZoom();
 }, { passive: false });
+
+// "Report this photo": an email to the studio with the photo's date and title filled in.
+const reportLink = document.getElementById('report-photo');
+document.addEventListener('apod:shown', (e) => {
+  if (!reportLink) return;
+  const d = e.detail || {};
+  const subject = `Report a photo: ${d.date || ''}`;
+  const body = `Photo: ${d.title || ''} (${d.date || ''})\n\nWhat's wrong with it:\n\n`;
+  reportLink.href = `mailto:hello@adigitalmediastudio.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  reportLink.hidden = false;
+});
