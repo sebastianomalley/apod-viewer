@@ -28,6 +28,13 @@ try:
 except FileNotFoundError:
     ocr = {}
 days = set(days)
+# Checked by eye and hidden: text, charts, diagrams, logos, credit lines, or
+# people the automatic checks missed. Add to data/hidden-days.json as
+# {"YYYY-MM-DD": "reason"}.
+try:
+    days |= set(json.load(open('data/hidden-days.json')))
+except FileNotFoundError:
+    pass
 for date, words in ocr.items():
     if len(words) >= 1:
         days.add(date)
