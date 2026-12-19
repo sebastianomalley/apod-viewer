@@ -4,7 +4,7 @@
 // The gallery browses a local archive (2007 onward), one JSON file per year in
 // /data. A daily job (tools/update-archive.py) adds each new APOD from
 // science.nasa.gov and moves this date forward.
-export const LATEST_APOD_DATE = new Date(2026, 11, 18, 12); // 2026-12-18, last day in the local archive
+export const LATEST_APOD_DATE = new Date(2026, 11, 19, 12); // 2026-12-19, last day in the local archive
 // Open on the most recent day in the archive.
 function startDate() {
   return new Date(LATEST_APOD_DATE.getTime());
